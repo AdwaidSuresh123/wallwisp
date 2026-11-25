@@ -9,7 +9,7 @@ import setproctitle
 from gi.repository import GLib
 from pydbus import SessionBus
 
-from hidamari.commons import (
+from wallwisp.commons import (
     CONFIG_KEY_BLUR_RADIUS,
     CONFIG_KEY_DATA_SOURCE,
     CONFIG_KEY_MODE,
@@ -27,21 +27,21 @@ from hidamari.commons import (
     MODE_VIDEO,
     MODE_WEBPAGE,
 )
-from hidamari.gui.control import main as gui_main
-from hidamari.menu import show_systray_icon
-from hidamari.monitor import Monitors
-from hidamari.player.video_player import main as video_player_main
-from hidamari.player.web_player import main as web_player_main
-from hidamari.utils import ConfigUtil, EndSessionHandler, get_video_paths
+from wallwisp.gui.control import main as gui_main
+from wallwisp.menu import show_systray_icon
+from wallwisp.monitor import Monitors
+from wallwisp.player.video_player import main as video_player_main
+from wallwisp.player.web_player import main as web_player_main
+from wallwisp.utils import ConfigUtil, EndSessionHandler, get_video_paths
 
 loop = GLib.MainLoop()
 logger = logging.getLogger(LOGGER_NAME)
 
 
-class HidamariServer:
+class WallwispServer:
     """
     <node>
-    <interface name='io.github.jeffshee.hidamari.server'>
+    <interface name='io.github.adwaidsuresh123.wallwisp.server'>
         <method name='null'/>
         <method name='video'>
             <arg type='s' name='video_path' direction='in'/>
@@ -73,7 +73,7 @@ class HidamariServer:
     """
 
     def __init__(self, version, pkgdatadir, localedir, args):
-        setproctitle.setproctitle("hidamari-server")
+        setproctitle.setproctitle("wallwisp-server")
 
         self.version = version
         self.pkgdatadir = pkgdatadir
@@ -142,11 +142,11 @@ class HidamariServer:
 
         if mode in [MODE_VIDEO, MODE_STREAM]:
             self.player_process = Process(
-                name=f"hidamari-player-{self._player_count}", target=video_player_main
+                name=f"wallwisp-player-{self._player_count}", target=video_player_main
             )
         elif mode == MODE_WEBPAGE:
             self.player_process = Process(
-                name=f"hidamari-player-{self._player_count}", target=web_player_main
+                name=f"wallwisp-player-{self._player_count}", target=web_player_main
             )
         elif mode == MODE_NULL:
             pass
@@ -166,7 +166,7 @@ class HidamariServer:
                         self.sys_icon_process.kill()
                         self.sys_icon_process.join(timeout=1)
                 self.sys_icon_process = Process(
-                    name="hidamari-systray",
+                    name="wallwisp-systray",
                     target=show_systray_icon,
                     args=(mode, self.localedir),
                 )
@@ -215,6 +215,7 @@ class HidamariServer:
 
     def feeling_lucky(self):
         """Random play a video from the directory"""
+        self._load_config()  # the GUI may have saved changes since; don't overwrite them
         monitors = Monitors().get_monitors()
         for monitor in monitors:
             file_list = get_video_paths()
@@ -231,7 +232,7 @@ class HidamariServer:
     def show_gui(self):
         """Show main GUI"""
         self.gui_process = Process(
-            name="hidamari-gui",
+            name="wallwisp-gui",
             target=gui_main,
             args=(
                 self.version,
@@ -368,7 +369,7 @@ def main(version, pkgdatadir, localedir, args):
         # Pause before launching
         time.sleep(args.p)
         bus = SessionBus()
-        server = HidamariServer(version, pkgdatadir, localedir, args)
+        server = WallwispServer(version, pkgdatadir, localedir, args)
         try:
             bus.publish(DBUS_NAME_SERVER, server)
             loop.run()

@@ -5,17 +5,19 @@
   <object class="GtkAboutDialog" id="AboutDialog">
     <property name="can-focus">False</property>
     <property name="type-hint">dialog</property>
-    <property name="program-name">Hidamari</property>
-    <property name="copyright" translatable="no">Copyright © 2022 Jeff Shee</property>
-    <property name="comments" translatable="yes">Video wallpaper for Linux. Written in Python. 🐍
+    <property name="program-name">Wallwisp</property>
+    <property name="copyright" translatable="no">Copyright © 2026 Adwaid Suresh
+Copyright © 2022 Jeff Shee (Hidamari)</property>
+    <property name="comments" translatable="yes">Live video wallpapers for Linux, with AI upscaling, rotation and smooth loops.
 
-Hidamari 日溜まり 【ひだまり】 (n) sunny spot; exposure to the sun</property>
-    <property name="website">https://github.com/jeffshee/hidamari</property>
+Based on Hidamari by Jeff Shee.</property>
+    <property name="website">https://github.com/AdwaidSuresh123/wallwisp</property>
     <property name="website-label" translatable="no">GitHub</property>
-    <property name="authors">Jeff Shee https://github.com/jeffshee
-All Contributors https://github.com/jeffshee/hidamari/graphs/contributors</property>
+    <property name="authors">Adwaid Suresh https://github.com/AdwaidSuresh123
+Jeff Shee (Hidamari) https://github.com/jeffshee
+Hidamari contributors https://github.com/jeffshee/hidamari/graphs/contributors</property>
     <property name="artists">Freepik https://www.freepik.com</property>
-    <property name="logo-icon-name">io.github.jeffshee.Hidamari</property>
+    <property name="logo-icon-name">io.github.adwaidsuresh123.Wallwisp</property>
     <child internal-child="vbox">
       <object class="GtkBox">
         <property name="can-focus">False</property>
@@ -277,7 +279,7 @@ All Contributors https://github.com/jeffshee/hidamari/graphs/contributors</prope
             <property name="can-focus">True</property>
             <property name="receives-default">True</property>
             <property name="action-name">app.about</property>
-            <property name="text" translatable="yes">About Hidamari</property>
+            <property name="text" translatable="yes">About Wallwisp</property>
           </object>
           <packing>
             <property name="expand">False</property>
@@ -291,7 +293,7 @@ All Contributors https://github.com/jeffshee/hidamari/graphs/contributors</prope
             <property name="can-focus">True</property>
             <property name="receives-default">True</property>
             <property name="action-name">app.quit</property>
-            <property name="text" translatable="yes">Quit Hidamari</property>
+            <property name="text" translatable="yes">Quit Wallwisp</property>
           </object>
           <packing>
             <property name="expand">False</property>
@@ -312,7 +314,7 @@ All Contributors https://github.com/jeffshee/hidamari/graphs/contributors</prope
     <property name="can-focus">False</property>
     <property name="default-width">1024</property>
     <property name="default-height">576</property>
-    <property name="icon-name">io.github.jeffshee.Hidamari</property>
+    <property name="icon-name">io.github.adwaidsuresh123.Wallwisp</property>
     <child>
       <object class="GtkStack" id="stack1">
         <property name="visible">True</property>
@@ -337,7 +339,7 @@ All Contributors https://github.com/jeffshee/hidamari/graphs/contributors</prope
                     <property name="visible">True</property>
                     <property name="can-focus">False</property>
                     <property name="label" translatable="yes">&lt;span size="x-large"&gt;&lt;b&gt;Local Video&lt;/b&gt;&lt;/span&gt;
-Videos located in Hidamari folder</property>
+Videos located in Wallwisp folder</property>
                     <property name="use-markup">True</property>
                     <property name="xalign">0</property>
                   </object>
@@ -377,7 +379,7 @@ Videos located in Hidamari folder</property>
                     <property name="visible">True</property>
                     <property name="can-focus">True</property>
                     <property name="receives-default">True</property>
-                    <property name="tooltip-text" translatable="yes">Open Hidamari folder</property>
+                    <property name="tooltip-text" translatable="yes">Open Wallwisp folder</property>
                     <property name="halign">center</property>
                     <property name="valign">center</property>
                     <property name="action-name">app.local_video_dir</property>

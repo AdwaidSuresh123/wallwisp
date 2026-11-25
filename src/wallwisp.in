@@ -1,7 +1,8 @@
 #!@PYTHON@
 
-# hidamari.in
+# wallwisp.in
 # 
+# Copyright (C) 2026 Adwaid Suresh (adwaid.suresh@blubridge.com)
 # Copyright (C) 2022 Jeff Shee (jeffshee8969@gmail.com)
 # 
 # This program is free software: you can redistribute it and/or modify
@@ -28,10 +29,10 @@ localedir = '@localedir@'
 
 sys.path.insert(1, pkgdatadir)
 signal.signal(signal.SIGINT, signal.SIG_DFL)
-locale.bindtextdomain('hidamari', localedir)
-locale.textdomain('hidamari')
-gettext.install('hidamari', localedir)
+locale.bindtextdomain('wallwisp', localedir)
+locale.textdomain('wallwisp')
+gettext.install('wallwisp', localedir)
 
 if __name__ == '__main__':
-    from hidamari.__main__ import main
+    from wallwisp.__main__ import main
     sys.exit(main(VERSION, pkgdatadir, localedir))

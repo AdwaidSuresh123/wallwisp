@@ -1,16 +1,16 @@
 {
-    "app-id": "io.github.jeffshee.Hidamari",
+    "app-id": "io.github.adwaidsuresh123.Wallwisp",
     "runtime": "org.gnome.Platform",
     "runtime-version": "50",
     "sdk": "org.gnome.Sdk",
-    "command": "hidamari",
+    "command": "wallwisp",
     "finish-args": [
         "--share=network",
         "--share=ipc",
         "--device=dri",
         "--socket=x11",
         "--socket=pulseaudio",
-        "--filesystem=xdg-videos/Hidamari:create",
+        "--filesystem=xdg-videos/Wallwisp:create",
         "--talk-name=org.gnome.Shell.Extensions",
         "--talk-name=org.gnome.SessionManager",
         "--talk-name=org.gnome.ScreenSaver",
@@ -124,7 +124,44 @@
             ]
         },
         {
-            "name": "hidamari",
+            "name": "realesrgan-ncnn-vulkan",
+            "buildsystem": "simple",
+            "build-commands": [
+                "install -Dm755 realesrgan-ncnn-vulkan -t /app/lib/realesrgan",
+                "install -Dm644 models/realesr-animevideov3-x*.bin models/realesr-animevideov3-x*.param -t /app/lib/realesrgan/models",
+                "install -d /app/bin",
+                "ln -s ../lib/realesrgan/realesrgan-ncnn-vulkan /app/bin/realesrgan-ncnn-vulkan",
+                "install -Dm644 LICENSE-Real-ESRGAN LICENSE-Real-ESRGAN-ncnn-vulkan LICENSE-ncnn -t /app/share/licenses/realesrgan-ncnn-vulkan"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip",
+                    "sha256": "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96",
+                    "strip-components": 0
+                },
+                {
+                    "type": "file",
+                    "url": "https://raw.githubusercontent.com/xinntao/Real-ESRGAN/v0.2.5.0/LICENSE",
+                    "sha256": "4a699ec4863d96a91fc265948a0c90033f7e8735d515524dcf3444736406e0c2",
+                    "dest-filename": "LICENSE-Real-ESRGAN"
+                },
+                {
+                    "type": "file",
+                    "url": "https://raw.githubusercontent.com/xinntao/Real-ESRGAN-ncnn-vulkan/v0.2.0/LICENSE",
+                    "sha256": "5abb941454de437b0e90d78dcb72e3688f74e14bcd4e24393273cb5cd0e9c937",
+                    "dest-filename": "LICENSE-Real-ESRGAN-ncnn-vulkan"
+                },
+                {
+                    "type": "file",
+                    "url": "https://raw.githubusercontent.com/Tencent/ncnn/20220420/LICENSE.txt",
+                    "sha256": "6495f972a09ad7f64ccd953e79adba91a93d862edc7135e6d95210bbf4002a01",
+                    "dest-filename": "LICENSE-ncnn"
+                }
+            ]
+        },
+        {
+            "name": "wallwisp",
             "builddir": true,
             "buildsystem": "meson",
             "sources": [

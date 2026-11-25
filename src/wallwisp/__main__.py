@@ -3,28 +3,28 @@ import logging
 import os
 import sys
 
-from hidamari import server
-from hidamari.commons import LOGGER_NAME, VIDEO_WALLPAPER_DIR
-from hidamari.utils import is_flatpak, is_gnome, is_wayland
+from wallwisp import server
+from wallwisp.commons import LOGGER_NAME, VIDEO_WALLPAPER_DIR
+from wallwisp.utils import is_flatpak, is_gnome, is_wayland
 
 logger = logging.getLogger(LOGGER_NAME)
 
 
 # TODO: Add locale support
-def main(version="devel", pkgdatadir="/usr/share/hidamari", localedir="/usr/share/locale"):
+def main(version="devel", pkgdatadir="/usr/share/wallwisp", localedir="/usr/share/locale"):
     # Make sure that X11 is the backend. Revert Wayland to XWayland.
     os.environ["GDK_BACKEND"] = "x11"
     # Suppress VLC Log
     os.environ["VLC_VERBOSE"] = "-1"
 
-    parser = argparse.ArgumentParser(description=f"Hidamari v{version}")
+    parser = argparse.ArgumentParser(description=f"Wallwisp v{version}")
     parser.add_argument(
         "-p",
         "--pause",
         dest="p",
         type=int,
         default=0,
-        help="Add pause before launching Hidamari. [sec]",
+        help="Add pause before launching Wallwisp. [sec]",
     )
     parser.add_argument(
         "-b", "--background", action="store_true", help="Launch only the live wallpaper."
@@ -45,10 +45,10 @@ def main(version="devel", pkgdatadir="/usr/share/hidamari", localedir="/usr/shar
     sys_info.append(f"is_flatpak = {is_flatpak()}")
     sys_info.append("--------------------------")
     sys_info_str = "\n".join(sys_info)
-    logger.info(f"Hidamari v{version}\n{sys_info_str}")
+    logger.info(f"Wallwisp v{version}\n{sys_info_str}")
     logger.info(f"[Args] {vars(args)}")
 
-    # Make Hidamari folder if not exist
+    # Make Wallwisp folder if not exist
     os.makedirs(VIDEO_WALLPAPER_DIR, exist_ok=True)
 
     # Clear sys.argv as it has influence to the Gtk.Application

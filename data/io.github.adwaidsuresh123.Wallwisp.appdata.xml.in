@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<component type="desktop-application">
+  <id>io.github.adwaidsuresh123.Wallwisp</id>
+  <name>Wallwisp</name>
+  <summary>Live video wallpapers with AI upscaling</summary>
+  <developer id="io.github.adwaidsuresh123">
+    <name>Adwaid Suresh</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <update_contact>adwaid.suresh@blubridge.com</update_contact>
+  <description>
+    <p>Wallwisp plays videos as your desktop wallpaper and keeps them looking sharp and seamless on your screen.</p>
+    <ul>
+      <li>AI upscaling with Real-ESRGAN, so low-resolution videos look sharp on your screen</li>
+      <li>Rotate sideways videos with one click</li>
+      <li>Smooth Loop crossfades the end of a clip into its start, so it loops without a jump</li>
+      <li>Plays silently and pauses while a window is maximized</li>
+      <li>Streams and web pages can be wallpapers too</li>
+    </ul>
+    <p>Wallwisp is based on Hidamari by Jeff Shee.</p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/AdwaidSuresh123/wallwisp/main/res/screenshot-1.png</image>
+      <caption>Choosing a video wallpaper</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.0.0" date="2026-11-25" type="stable">
+      <description>
+        <p>First release of Wallwisp, modified from Hidamari 3.7.</p>
+        <ul>
+          <li>New name and logo</li>
+          <li>AI upscaling with Real-ESRGAN, automatic or on demand</li>
+          <li>Rotate clockwise and counter-clockwise</li>
+          <li>Smooth Loop option to remove the jump when a video loops</li>
+          <li>Wallpapers play silently, which also removes the freeze at the loop point</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+  <url type="homepage">https://github.com/AdwaidSuresh123/wallwisp</url>
+  <url type="bugtracker">https://github.com/AdwaidSuresh123/wallwisp/issues</url>
+  <url type="vcs-browser">https://github.com/AdwaidSuresh123/wallwisp</url>
+  <categories>
+    <category>GTK</category>
+    <category>Utility</category>
+  </categories>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+  <content_rating type="oars-1.1"/>
+  <launchable type="desktop-id">io.github.adwaidsuresh123.Wallwisp.desktop</launchable>
+  <keywords>
+    <keyword>Live Wallpaper</keyword>
+    <keyword>Video Wallpaper</keyword>
+    <keyword>Wallpaper</keyword>
+    <keyword>Upscale</keyword>
+  </keywords>
+</component>

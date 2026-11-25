@@ -1,7 +1,8 @@
 [project]
-name = "hidamari"
-version = "3.7"
-description = "Video wallpaper for Linux. Written in Python."
+name = "wallwisp"
+version = "1.0.0"
+description = "Live video wallpapers for Linux, based on Hidamari."
+authors = [{ name = "Adwaid Suresh", email = "adwaid.suresh@blubridge.com" }]
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.10"
@@ -37,4 +38,4 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["hidamari"]
+known-first-party = ["wallwisp"]

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <radialGradient id="g1" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#fef08a"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#be123c"/>
+    </radialGradient>
+    <radialGradient id="g2" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#a5f3fc"/><stop offset=".5" stop-color="#06b6d4"/><stop offset="1" stop-color="#4338ca"/>
+    </radialGradient>
+    <radialGradient id="g3" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#db2777"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+    <clipPath id="t"><rect x="24" y="24" width="208" height="208" rx="56"/></clipPath>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="56" fill="url(#bg)"/>
+  <g clip-path="url(#t)">
+    <g filter="url(#glow)" opacity=".6">
+      <path d="M70 150 C40 110, 80 60, 125 80 S180 130, 150 165 S95 190, 70 150Z" fill="#f97316"/>
+      <circle cx="170" cy="85" r="30" fill="#06b6d4"/>
+    </g>
+    <path d="M70 150 C40 110, 80 60, 125 80 S180 130, 150 165 S95 190, 70 150Z" fill="url(#g1)"/>
+    <path d="M148 58 C178 48, 205 75, 196 102 S160 125, 145 104 S125 66, 148 58Z" fill="url(#g2)"/>
+    <circle cx="178" cy="178" r="22" fill="url(#g3)"/>
+    <circle cx="200" cy="140" r="9" fill="url(#g3)" opacity=".9"/>
+    <circle cx="60" cy="200" r="11" fill="url(#g2)"/>
+  </g>
+  <rect x="24" y="24" width="208" height="208" rx="56" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3"/>
+</svg>

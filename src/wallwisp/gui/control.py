@@ -17,8 +17,9 @@ import yt_dlp
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 from pydbus import SessionBus
 
-from hidamari.commons import (
+from wallwisp.commons import (
     AUTOSTART_DESKTOP_PATH,
+    CONFIG_KEY_AUTO_UPSCALE,
     CONFIG_KEY_BLUR_RADIUS,
     CONFIG_KEY_DATA_SOURCE,
     CONFIG_KEY_FIRST_TIME,
@@ -38,9 +39,19 @@ from hidamari.commons import (
     TRANSLATION_DOMAIN,
     VIDEO_WALLPAPER_DIR,
 )
-from hidamari.gui.gui_utils import debounce, get_thumbnail
-from hidamari.monitor import Monitors
-from hidamari.utils import (
+from wallwisp.gui.gui_utils import (
+    REALESRGAN_BIN,
+    analyze_loop,
+    debounce,
+    get_thumbnail,
+    gpu_compute_apps,
+    probe_video,
+    rotate_video,
+    smooth_loop_video,
+    upscale_video,
+)
+from wallwisp.monitor import Monitors
+from wallwisp.utils import (
     ConfigUtil,
     get_video_paths,
     init_translations,
@@ -53,8 +64,8 @@ logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(LOGGER_NAME)
 
 APP_ID = f"{PROJECT}.gui"
-APP_TITLE = "Hidamari"
-APP_UI_RESOURCE_PATH = "/io/jeffshee/Hidamari/control.ui"
+APP_TITLE = "Wallwisp"
+APP_UI_RESOURCE_PATH = "/io/github/adwaidsuresh123/Wallwisp/control.ui"
 
 
 class ControlPanel(Gtk.Application):
@@ -87,6 +98,9 @@ class ControlPanel(Gtk.Application):
         self.icon_view = None
         self.video_paths = None
         self.all_key = "all"
+        self.busy = {}  # video path -> status shown in its label while a job runs
+        self.failed = set()  # (video path, mtime) of failed jobs, skipped by the auto scan
+        self.upscale_lock = threading.Lock()
 
         self.is_autostart = os.path.isfile(AUTOSTART_DESKTOP_PATH)
 
@@ -104,7 +118,7 @@ class ControlPanel(Gtk.Application):
             else:
                 self.monitors.get_monitor(monitor).set_wallpaper(video_paths["Default"])
 
-        self._setup_context_menu()  # setup context menu for selecting monitors
+        self._setup_context_menu()  # setup context menu: monitors and video actions
 
     def _connect_server(self):
         try:
@@ -126,6 +140,19 @@ class ControlPanel(Gtk.Application):
         item.connect("activate", self.on_set_as, self.all_key)
         self.contextMenu_monitors.append(item)
 
+        self.contextMenu_monitors.append(Gtk.SeparatorMenuItem())
+        for label, transpose in (
+            (_("Rotate Clockwise"), "clock"),
+            (_("Rotate Counter-clockwise"), "cclock"),
+        ):
+            item = Gtk.MenuItem(label=label)
+            item.connect("activate", lambda _item, t=transpose: self.on_rotate(t))
+            self.contextMenu_monitors.append(item)
+        for label, handler in ((_("AI Upscale"), self.on_upscale), (_("Smooth Loop"), self.on_smooth_loop)):
+            item = Gtk.MenuItem(label=label)
+            item.connect("activate", handler)
+            self.contextMenu_monitors.append(item)
+
     def _load_config(self):
         self.config = ConfigUtil().load()
 
@@ -146,6 +173,9 @@ class ControlPanel(Gtk.Application):
             ),
             ("local_video_refresh", self._reload_icon_view),
             ("local_video_apply", self.on_local_video_apply),
+            ("rotate_clockwise", lambda *_: self.on_rotate("clock")),
+            ("rotate_counterclockwise", lambda *_: self.on_rotate("cclock")),
+            ("upscale", self.on_upscale),
             ("local_web_page_apply", self.on_local_web_page_apply),
             ("play_pause", self.on_play_pause),
             ("feeling_lucky", self.on_feeling_lucky),
@@ -161,6 +191,20 @@ class ControlPanel(Gtk.Application):
             action = Gio.SimpleAction.new(action_name, None)
             action.connect("activate", handler)
             self.add_action(action)
+
+        # Buttons for the selected video, left of "Open folder" / "Refresh".
+        video_header = self.builder.get_object("image2").get_parent().get_parent()
+        for icon_name, tooltip, action_name in (
+            ("zoom-in-symbolic", _("AI Upscale to screen size"), "app.upscale"),
+            ("object-rotate-right-symbolic", _("Rotate Clockwise"), "app.rotate_clockwise"),
+            ("object-rotate-left-symbolic", _("Rotate Counter-clockwise"), "app.rotate_counterclockwise"),
+        ):
+            button = Gtk.Button.new_from_icon_name(icon_name, Gtk.IconSize.BUTTON)
+            button.set_tooltip_text(tooltip)
+            button.set_action_name(action_name)
+            button.set_valign(Gtk.Align.CENTER)
+            video_header.pack_end(button, False, True, 0)
+            button.show()
 
         statefuls = [
             ("mute", self.config[CONFIG_KEY_MUTE], self.on_mute),
@@ -180,6 +224,7 @@ class ControlPanel(Gtk.Application):
                 self.config[CONFIG_KEY_MUTE_WHEN_MAXIMIZED],
                 self.on_mute_when_maximized,
             ),
+            ("auto_upscale", self._is_auto_upscale(), self.on_auto_upscale),
         ]
 
         for action_name, state, handler in statefuls:
@@ -188,6 +233,15 @@ class ControlPanel(Gtk.Application):
             )
             action.connect("change-state", handler)
             self.add_action(action)
+
+        # Auto-upscale switch, below the other quick toggles.
+        anchor = self.builder.get_object("ToggleMuteWhenMaximized")
+        quick_toggles = anchor.get_parent()
+        button = Gtk.ModelButton(text=_("Auto AI upscale new videos"), action_name="app.auto_upscale")
+        button.set_tooltip_text(_("Upscale new videos smaller than the screen with Real-ESRGAN (GPU)"))
+        quick_toggles.pack_start(button, False, True, 0)
+        quick_toggles.reorder_child(button, quick_toggles.child_get_property(anchor, "position") + 1)
+        button.show()
 
         if is_wayland():
             self.builder.get_object("TogglePauseWhenMaximized").set_visible(False)
@@ -204,7 +258,7 @@ class ControlPanel(Gtk.Application):
     def do_activate(self):
         if self.window is None:
             self.window: Gtk.ApplicationWindow = self.builder.get_object("ApplicationWindow")
-            self.window.set_title("Hidamari")
+            self.window.set_title("Wallwisp")
             self.window.set_application(self)
             self.window.set_position(Gtk.WindowPosition.CENTER)
         self.window.present()
@@ -223,12 +277,12 @@ class ControlPanel(Gtk.Application):
             parent=self.window,
             modal=True,
             destroy_with_parent=True,
-            text=_("Welcome to Hidamari 🤗"),
+            text=_("Welcome to Wallwisp 🤗"),
             message_type=Gtk.MessageType.INFO,
             #    secondary_text="You can bring up the Menu by <b>Right click</b> on the desktop",
             secondary_text=_(
                 "Quickstart for adding local videos:\n"
-                " ・Click the folder icon to open the Hidamari folder\n"
+                " ・Click the folder icon to open the Wallwisp folder\n"
                 " ・Put your videos there\n"
                 " ・Click the refresh button"
             ),
@@ -238,18 +292,29 @@ class ControlPanel(Gtk.Application):
         dialog.run()
         dialog.destroy()
 
-    def _show_error(self, error):
+    def _show_message(self, text, secondary_text=None, message_type=Gtk.MessageType.INFO):
         dialog = Gtk.MessageDialog(
             parent=self.window,
             modal=True,
             destroy_with_parent=True,
-            text=_("Oops!"),
-            message_type=Gtk.MessageType.ERROR,
-            secondary_text=error,
+            text=text,
+            message_type=message_type,
+            secondary_text=secondary_text,
             buttons=Gtk.ButtonsType.OK,
         )
         dialog.run()
         dialog.destroy()
+
+    def _show_error(self, error):
+        self._show_message(_("Oops!"), error, Gtk.MessageType.ERROR)
+
+    def _show_note(self, note):
+        self._show_message(note)
+
+    def _show_no_video_selected(self):
+        self._show_message(
+            _("No Video Selected"), _("There are no video selected.\nPlease choose one first.")
+        )
 
     def on_local_video_apply(self, *_args):
         selected = self.icon_view.get_selected_items()
@@ -258,18 +323,7 @@ class ControlPanel(Gtk.Application):
             self.contextMenu_monitors.show_all()
             self.contextMenu_monitors.popup(None, None, None, None, 0, Gtk.get_current_event_time())
         else:
-            dialog = Gtk.MessageDialog(
-                parent=self.window,
-                modal=True,
-                destroy_with_parent=True,
-                text=_("No Video Selected"),
-                message_type=Gtk.MessageType.INFO,
-                secondary_text=_("There are no video selected.\nPlease choose one first."),
-                secondary_use_markup=True,
-                buttons=Gtk.ButtonsType.OK,
-            )
-            dialog.run()
-            dialog.destroy()
+            self._show_no_video_selected()
 
     def on_set_as(self, widget, monitor):
         index = self.icon_view.get_selected_items()[0].get_indices()[0]
@@ -292,6 +346,161 @@ class ControlPanel(Gtk.Application):
         self._save_config()
         if self.server is not None:
             self.server.video(video_path, monitor.name)
+
+    def _selected_video(self):
+        selected = self.icon_view.get_selected_items()
+        if not selected:
+            self._show_no_video_selected()
+            return None
+        return self.video_paths[selected[0].get_indices()[0]]
+
+    def on_rotate(self, transpose):
+        video_path = self._selected_video()
+        if video_path is None or video_path in self.busy:
+            return
+        logger.info(f"[GUI] Rotate {transpose}: {video_path}")
+        progress = self._progress(video_path, _("rotating {pct}%"))
+        self._start_job(video_path, _("rotating…"), rotate_video, video_path, transpose, progress)
+
+    def on_upscale(self, *_args):
+        video_path = self._selected_video()
+        if video_path is None or video_path in self.busy:
+            return
+        if REALESRGAN_BIN is None:
+            self._show_error(_("Real-ESRGAN (realesrgan-ncnn-vulkan) is not installed."))
+            return
+        self._start_upscale(video_path, auto=False)
+
+    def on_smooth_loop(self, *_args):
+        video_path = self._selected_video()
+        if video_path is None or video_path in self.busy:
+            return
+        logger.info(f"[GUI] Smooth loop: {video_path}")
+
+        def job():
+            plan = analyze_loop(video_path)
+            if plan is None:
+                return _("{name} already loops smoothly.").format(name=os.path.basename(video_path))
+            smooth_loop_video(video_path, plan, self._progress(video_path, _("smoothing loop {pct}%")))
+
+        self._start_job(video_path, _("checking loop…"), job)
+
+    def _screen_size(self):
+        """Largest monitor size in device pixels."""
+        display = Gdk.Display.get_default()
+        sizes = []
+        for i in range(display.get_n_monitors()):
+            monitor = display.get_monitor(i)
+            rect, scale = monitor.get_geometry(), monitor.get_scale_factor()
+            sizes.append((rect.width * scale, rect.height * scale))
+        return max(sizes, key=lambda s: s[0] * s[1])
+
+    def _start_upscale(self, video_path, auto):
+        if video_path in self.busy:  # queued twice by overlapping scans
+            return False
+        logger.info(f"[GUI] Upscale (auto={auto}): {video_path}")
+        screen_width, screen_height = self._screen_size()
+
+        def job():
+            with self.upscale_lock:  # one GPU job at a time
+                apps = gpu_compute_apps() if auto else []
+                if apps:
+                    logger.info(f"[GUI] GPU in use by {apps}, auto upscale postponed: {video_path}")
+                    return
+                upscale_video(
+                    video_path,
+                    screen_width,
+                    screen_height,
+                    progress=self._progress(video_path, _("upscaling {pct}%")),
+                )
+
+        self._start_job(video_path, _("waiting to upscale…"), job)
+        return False
+
+    def _auto_scan(self, video_paths, screen_width, screen_height):
+        """Queue every landscape video smaller than the screen for AI upscaling.
+
+        Portrait videos are skipped: they are usually sideways and get picked up once rotated.
+        """
+        if REALESRGAN_BIN is None or gpu_compute_apps():
+            return
+        for video_path in video_paths:
+            try:
+                if video_path in self.busy or (video_path, os.path.getmtime(video_path)) in self.failed:
+                    continue
+                info = probe_video(video_path)
+                width, height = int(info["width"]), int(info["height"])
+            except (OSError, subprocess.CalledProcessError, KeyError, ValueError):
+                continue
+            if width >= height and (width < screen_width or height < screen_height):
+                GLib.idle_add(self._start_upscale, video_path, True)
+
+    def _start_job(self, video_path, status, func, *args):
+        self.busy[video_path] = status
+        self._set_status(video_path, status)
+        self.hold()  # finish in the background if the window is closed
+        thread = threading.Thread(target=self._job_worker, args=(video_path, func, args))
+        thread.daemon = True
+        thread.start()
+
+    def _job_worker(self, video_path, func, args):
+        """Run a job; a string it returns is shown to the user as a note (nothing was changed)."""
+        error, note = None, None
+        try:
+            note = func(*args)
+        except subprocess.CalledProcessError as e:
+            error = "\n".join((e.stderr or "").strip().splitlines()[-3:]) or str(e)
+        except Exception as e:  # report anything, so the job always releases its video
+            error = str(e)
+        GLib.idle_add(self._on_job_done, video_path, error, note)
+
+    def _on_job_done(self, video_path, error, note):
+        del self.busy[video_path]
+        self.release()
+        if note:
+            self._reload_icon_view()
+            self._show_note(note)
+            return False
+        if error:
+            if os.path.isfile(video_path):  # don't auto-retry this version of the file
+                self.failed.add((video_path, os.path.getmtime(video_path)))
+            self._reload_icon_view()
+            self._show_error(
+                _("Failed to process {name}:\n{error}").format(
+                    name=os.path.basename(video_path), error=error
+                )
+            )
+            return False
+        self._reload_icon_view()
+        # Restart the player if the changed video is on screen now.
+        config = ConfigUtil().load()
+        if (
+            self.server is not None
+            and config[CONFIG_KEY_MODE] == MODE_VIDEO
+            and video_path in config[CONFIG_KEY_DATA_SOURCE].values()
+        ):
+            self.server.reload()
+        return False
+
+    def _progress(self, video_path, status):
+        """Callback for job threads: show `status` (with a {pct} field) in the video's label."""
+        return lambda pct: GLib.idle_add(self._set_status, video_path, status.format(pct=pct))
+
+    def _set_status(self, video_path, status):
+        if video_path not in self.busy:
+            return False
+        self.busy[video_path] = status
+        if video_path in self.video_paths:
+            self.icon_view.get_model()[self.video_paths.index(video_path)][1] = self._video_label(
+                video_path
+            )
+        return False
+
+    def _video_label(self, video_path):
+        name = os.path.basename(video_path)
+        if video_path in self.busy:
+            return _("{name} ({status})").format(name=name, status=self.busy[video_path])
+        return name
 
     def on_local_web_page_apply(self, *_args):
         file_chooser: Gtk.FileChooserButton = self.builder.get_object("FileChooser")
@@ -397,6 +606,17 @@ class ControlPanel(Gtk.Application):
         self._save_config()
         if self.server is not None:
             self.server.is_pause_when_maximized = self.config[CONFIG_KEY_PAUSE_WHEN_MAXIMIZED]
+
+    def _is_auto_upscale(self):
+        return self.config.get(CONFIG_KEY_AUTO_UPSCALE, True)
+
+    def on_auto_upscale(self, action, state):
+        action.set_state(state)
+        self.config[CONFIG_KEY_AUTO_UPSCALE] = bool(state)
+        logger.info(f"[GUI] {action.get_name()}: {state}")
+        self._save_config()
+        if state:
+            self._reload_icon_view()  # upscale what was skipped while it was off
 
     def on_mute_when_maximized(self, action, state):
         action.set_state(state)
@@ -530,31 +750,37 @@ class ControlPanel(Gtk.Application):
         self.icon_view.connect("button-press-event", self.on_icon_view_button_press)
         for idx, video_path in enumerate(self.video_paths):
             pixbuf = Gtk.IconTheme().get_default().load_icon("video-x-generic", 96, 0)
-            list_store.append([pixbuf, os.path.basename(video_path)])
+            list_store.append([pixbuf, self._video_label(video_path)])
             thread = threading.Thread(target=get_thumbnail, args=(video_path, list_store, idx))
+            thread.daemon = True
+            thread.start()
+        if self._is_auto_upscale():
+            thread = threading.Thread(
+                target=self._auto_scan, args=(list(self.video_paths), *self._screen_size())
+            )
             thread.daemon = True
             thread.start()
 
 
 def _find_gresource(pkgdatadir):
-    """Locate hidamari.gresource: the launcher-provided prefix first, then the
-    standard XDG data dirs (so `python -m hidamari` works for any install)."""
-    candidates = [os.path.join(pkgdatadir, "hidamari.gresource")]
+    """Locate wallwisp.gresource: the launcher-provided prefix first, then the
+    standard XDG data dirs (so `python -m wallwisp` works for any install)."""
+    candidates = [os.path.join(pkgdatadir, "wallwisp.gresource")]
     candidates += [
-        os.path.join(d, "hidamari", "hidamari.gresource")
+        os.path.join(d, "wallwisp", "wallwisp.gresource")
         for d in (GLib.get_user_data_dir(), *GLib.get_system_data_dirs())
     ]
     return next((c for c in candidates if os.path.isfile(c)), None)
 
 
-def main(version="devel", pkgdatadir="/usr/share/hidamari", localedir="/usr/share/locale"):
+def main(version="devel", pkgdatadir="/usr/share/wallwisp", localedir="/usr/share/locale"):
     init_translations(localedir)
     gresource = _find_gresource(pkgdatadir)
     if gresource is None:
-        logger.error("[GUI] Couldn't find hidamari.gresource. Is Hidamari installed?")
+        logger.error("[GUI] Couldn't find wallwisp.gresource. Is Wallwisp installed?")
         return
     Gio.Resource.load(gresource)._register()
-    Gtk.IconTheme.get_default().add_resource_path("/io/jeffshee/Hidamari/icons")
+    Gtk.IconTheme.get_default().add_resource_path("/io/github/adwaidsuresh123/Wallwisp/icons")
 
     app = ControlPanel(version)
     app.run(sys.argv)

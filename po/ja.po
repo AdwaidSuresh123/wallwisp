@@ -1,10 +1,10 @@
-# Japanese translation for Hidamari.
+# Japanese translation for Wallwisp.
 # Copyright (C) 2022 Jeff Shee (jeffshee8969@gmail.com)
-# This file is distributed under the same license as the hidamari package.
+# This file is distributed under the same license as the wallwisp package.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: hidamari\n"
+"Project-Id-Version: wallwisp\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-07-10 02:19+0900\n"
 "PO-Revision-Date: 2026-07-10 01:30+0900\n"
@@ -16,45 +16,45 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: src/hidamari/gui/control.py:120
+#: src/wallwisp/gui/control.py:120
 #, python-brace-format
 msgid "Set For {monitor}"
 msgstr "{monitor} に設定"
 
 #. add all option
-#: src/hidamari/gui/control.py:125
+#: src/wallwisp/gui/control.py:125
 msgid "Set For All"
 msgstr "すべてに設定"
 
-#: src/hidamari/gui/control.py:213
+#: src/wallwisp/gui/control.py:213
 msgid "Couldn't connect to server"
 msgstr "サーバーに接続できませんでした"
 
-#: src/hidamari/gui/control.py:226
-msgid "Welcome to Hidamari 🤗"
-msgstr "Hidamari へようこそ 🤗"
+#: src/wallwisp/gui/control.py:226
+msgid "Welcome to Wallwisp 🤗"
+msgstr "Wallwisp へようこそ 🤗"
 
-#: src/hidamari/gui/control.py:230
+#: src/wallwisp/gui/control.py:230
 msgid ""
 "Quickstart for adding local videos:\n"
-" ・Click the folder icon to open the Hidamari folder\n"
+" ・Click the folder icon to open the Wallwisp folder\n"
 " ・Put your videos there\n"
 " ・Click the refresh button"
 msgstr ""
 "ローカル動画を追加するクイックスタート:\n"
-" ・フォルダーアイコンをクリックして Hidamari フォルダーを開きます\n"
+" ・フォルダーアイコンをクリックして Wallwisp フォルダーを開きます\n"
 " ・動画をそこに入れます\n"
 " ・更新ボタンをクリックします"
 
-#: src/hidamari/gui/control.py:246
+#: src/wallwisp/gui/control.py:246
 msgid "Oops!"
 msgstr "おっと！"
 
-#: src/hidamari/gui/control.py:265
+#: src/wallwisp/gui/control.py:265
 msgid "No Video Selected"
 msgstr "動画が選択されていません"
 
-#: src/hidamari/gui/control.py:267
+#: src/wallwisp/gui/control.py:267
 msgid ""
 "There are no video selected.\n"
 "Please choose one first."
@@ -62,11 +62,11 @@ msgstr ""
 "動画が選択されていません。\n"
 "まず動画を1つ選択してください。"
 
-#: src/hidamari/gui/control.py:300
+#: src/wallwisp/gui/control.py:300
 msgid "Please choose a HTML file"
 msgstr "HTML ファイルを選択してください"
 
-#: src/hidamari/gui/control.py:423
+#: src/wallwisp/gui/control.py:423
 #, python-brace-format
 msgid ""
 "Failed to access {url}. Error:\n"
@@ -75,12 +75,12 @@ msgstr ""
 "{url} にアクセスできませんでした。エラー:\n"
 "{error}"
 
-#: src/hidamari/gui/control.py:428
+#: src/wallwisp/gui/control.py:428
 #, python-brace-format
 msgid "Failed to access {url}. Error code: {code}"
 msgstr "{url} にアクセスできませんでした。エラーコード: {code}"
 
-#: src/hidamari/gui/control.py:444
+#: src/wallwisp/gui/control.py:444
 #, python-brace-format
 msgid ""
 "Failed to stream {url}. Error:\n"
@@ -90,123 +90,123 @@ msgstr ""
 "{error}"
 
 #.
-#: src/hidamari/menu.py:97
-msgid "Show Hidamari"
-msgstr "Hidamari を表示"
+#: src/wallwisp/menu.py:97
+msgid "Show Wallwisp"
+msgstr "Wallwisp を表示"
 
 #.
-#: src/hidamari/menu.py:100
+#: src/wallwisp/menu.py:100
 msgid "Toggle Mute Audio"
 msgstr "音声ミュートの切り替え"
 
 #.
-#: src/hidamari/menu.py:103 src/hidamari/assets/control.ui:832
+#: src/wallwisp/menu.py:103 src/wallwisp/assets/control.ui:832
 msgid "Toggle Play/Pause"
 msgstr "再生 / 一時停止の切り替え"
 
 #.
-#: src/hidamari/menu.py:106
+#: src/wallwisp/menu.py:106
 msgid "Reload"
 msgstr "再読み込み"
 
 #.
-#: src/hidamari/menu.py:109 src/hidamari/assets/control.ui:851
+#: src/wallwisp/menu.py:109 src/wallwisp/assets/control.ui:851
 msgid "I'm Feeling Lucky"
 msgstr "おまかせ再生"
 
 #.
-#: src/hidamari/menu.py:112 src/hidamari/assets/control.ui:294
-msgid "Quit Hidamari"
-msgstr "Hidamari を終了"
+#: src/wallwisp/menu.py:112 src/wallwisp/assets/control.ui:294
+msgid "Quit Wallwisp"
+msgstr "Wallwisp を終了"
 
-#: src/hidamari/assets/control.ui:10
+#: src/wallwisp/assets/control.ui:10
 msgid ""
-"Video wallpaper for Linux. Written in Python. 🐍\n"
+"Live video wallpapers for Linux, with AI upscaling, rotation and smooth loops.\n"
 "\n"
-"Hidamari 日溜まり 【ひだまり】 (n) sunny spot; exposure to the sun"
+"Based on Hidamari by Jeff Shee."
 msgstr ""
-"Linux 向けの動画ウォールペーパー。Python で書かれています。🐍\n"
+"AI アップスケール、回転、なめらかなループに対応した Linux 向けのライブ動画壁紙。\n"
 "\n"
-"ひだまり【日溜まり】(名) 日の当たる暖かい場所"
+"Jeff Shee 氏の Hidamari をもとにしています。"
 
-#: src/hidamari/assets/control.ui:76
+#: src/wallwisp/assets/control.ui:76
 msgid "Quick toggles"
 msgstr "クイック切り替え"
 
-#: src/hidamari/assets/control.ui:93
+#: src/wallwisp/assets/control.ui:93
 msgid "Autostart after login"
 msgstr "ログイン後に自動起動"
 
-#: src/hidamari/assets/control.ui:106
+#: src/wallwisp/assets/control.ui:106
 msgid "Video frame can be applied as system wallpaper, look great in GNOME"
 msgstr "動画のフレームをシステム壁紙として適用でき、GNOME で美しく表示されます"
 
-#: src/hidamari/assets/control.ui:108
+#: src/wallwisp/assets/control.ui:108
 msgid "Apply static wallpaper"
 msgstr "静止画壁紙を適用"
 
-#: src/hidamari/assets/control.ui:121
+#: src/wallwisp/assets/control.ui:121
 msgid ""
 "Automatically pauses playback when maximized window or full screen mode is "
 "detected"
 msgstr ""
 "ウィンドウの最大化やフルスクリーンを検出すると自動的に再生を一時停止します"
 
-#: src/hidamari/assets/control.ui:123
+#: src/wallwisp/assets/control.ui:123
 msgid "Pause when maximized window"
 msgstr "ウィンドウ最大化時に一時停止"
 
-#: src/hidamari/assets/control.ui:136
+#: src/wallwisp/assets/control.ui:136
 msgid ""
 "Automatically mutes playback when maximized window or full screen mode is "
 "detected"
 msgstr "ウィンドウの最大化やフルスクリーンを検出すると自動的にミュートします"
 
-#: src/hidamari/assets/control.ui:138
+#: src/wallwisp/assets/control.ui:138
 msgid "Mute when maximized window"
 msgstr "ウィンドウ最大化時にミュート"
 
-#: src/hidamari/assets/control.ui:162
+#: src/wallwisp/assets/control.ui:162
 msgid "Volume control"
 msgstr "音量調整"
 
-#: src/hidamari/assets/control.ui:223
+#: src/wallwisp/assets/control.ui:223
 msgid "Static wallpaper blur radius"
 msgstr "静止画壁紙のぼかし半径"
 
-#: src/hidamari/assets/control.ui:266
+#: src/wallwisp/assets/control.ui:266
 msgid "Open config file"
 msgstr "設定ファイルを開く"
 
-#: src/hidamari/assets/control.ui:280
-msgid "About Hidamari"
-msgstr "Hidamari について"
+#: src/wallwisp/assets/control.ui:280
+msgid "About Wallwisp"
+msgstr "Wallwisp について"
 
-#: src/hidamari/assets/control.ui:339
+#: src/wallwisp/assets/control.ui:339
 msgid ""
 "<span size=\"x-large\"><b>Local Video</b></span>\n"
-"Videos located in Hidamari folder"
+"Videos located in Wallwisp folder"
 msgstr ""
 "<span size=\"x-large\"><b>ローカル動画</b></span>\n"
-"Hidamari フォルダー内の動画"
+"Wallwisp フォルダー内の動画"
 
-#: src/hidamari/assets/control.ui:355
+#: src/wallwisp/assets/control.ui:355
 msgid "Refresh"
 msgstr "更新"
 
-#: src/hidamari/assets/control.ui:380
-msgid "Open Hidamari folder"
-msgstr "Hidamari フォルダーを開く"
+#: src/wallwisp/assets/control.ui:380
+msgid "Open Wallwisp folder"
+msgstr "Wallwisp フォルダーを開く"
 
-#: src/hidamari/assets/control.ui:432 src/hidamari/assets/control.ui:755
+#: src/wallwisp/assets/control.ui:432 src/wallwisp/assets/control.ui:755
 msgid "Apply"
 msgstr "適用"
 
-#: src/hidamari/assets/control.ui:452
+#: src/wallwisp/assets/control.ui:452
 msgid "Local Video"
 msgstr "ローカル動画"
 
-#: src/hidamari/assets/control.ui:465
+#: src/wallwisp/assets/control.ui:465
 msgid ""
 "<span size=\"x-large\"><b>Streaming</b></span>\n"
 "Videos from streaming services"
@@ -214,15 +214,15 @@ msgstr ""
 "<span size=\"x-large\"><b>ストリーミング</b></span>\n"
 "ストリーミングサービスの動画"
 
-#: src/hidamari/assets/control.ui:500
+#: src/wallwisp/assets/control.ui:500
 msgid "<b>Streaming URL</b>"
 msgstr "<b>ストリーミング URL</b>"
 
-#: src/hidamari/assets/control.ui:541
+#: src/wallwisp/assets/control.ui:541
 msgid "💡\tThis feature uses <i>yt-dlp</i> as backend"
 msgstr "💡\tこの機能はバックエンドに <i>yt-dlp</i> を使用します"
 
-#: src/hidamari/assets/control.ui:555
+#: src/wallwisp/assets/control.ui:555
 msgid ""
 "😉\tTry playing any YouTube video! <a href=\"https://github.com/yt-dlp/yt-"
 "dlp/blob/master/supportedsites.md\">Supported sites (yt-dlp)</a>"
@@ -230,15 +230,15 @@ msgstr ""
 "😉\tYouTube の動画を再生してみましょう！<a href=\"https://github.com/yt-dlp/"
 "yt-dlp/blob/master/supportedsites.md\">対応サイト (yt-dlp)</a>"
 
-#: src/hidamari/assets/control.ui:570 src/hidamari/assets/control.ui:697
+#: src/wallwisp/assets/control.ui:570 src/wallwisp/assets/control.ui:697
 msgid "Hint"
 msgstr "ヒント"
 
-#: src/hidamari/assets/control.ui:591
+#: src/wallwisp/assets/control.ui:591
 msgid "Streaming"
 msgstr "ストリーミング"
 
-#: src/hidamari/assets/control.ui:605
+#: src/wallwisp/assets/control.ui:605
 msgid ""
 "<span size=\"x-large\"><b>Web Page</b></span>\n"
 "Set a web page as wallpaper"
@@ -246,11 +246,11 @@ msgstr ""
 "<span size=\"x-large\"><b>ウェブページ</b></span>\n"
 "ウェブページを壁紙に設定"
 
-#: src/hidamari/assets/control.ui:640
+#: src/wallwisp/assets/control.ui:640
 msgid "<b>Web Page URL</b>"
 msgstr "<b>ウェブページ URL</b>"
 
-#: src/hidamari/assets/control.ui:681
+#: src/wallwisp/assets/control.ui:681
 msgid ""
 "💡\tCheck this website for some really amazing examples!\n"
 "\t<a href=\"https://alteredqualia.com/\">https://alteredqualia.com/</a>"
@@ -258,14 +258,14 @@ msgstr ""
 "💡\tこのウェブサイトで素晴らしい例をチェックしてみましょう！\n"
 "\t<a href=\"https://alteredqualia.com/\">https://alteredqualia.com/</a>"
 
-#: src/hidamari/assets/control.ui:713
+#: src/wallwisp/assets/control.ui:713
 msgid "<b>Local Web Page</b>"
 msgstr "<b>ローカルウェブページ</b>"
 
-#: src/hidamari/assets/control.ui:727
+#: src/wallwisp/assets/control.ui:727
 msgid "Alternately, you can choose a HTML file on your PC"
 msgstr "または、PC 上の HTML ファイルを選択することもできます"
 
-#: src/hidamari/assets/control.ui:790
+#: src/wallwisp/assets/control.ui:790
 msgid "Web Page"
 msgstr "ウェブページ"

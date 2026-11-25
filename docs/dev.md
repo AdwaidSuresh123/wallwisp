@@ -1,11 +1,11 @@
 # Development Note
 
-Hidamari can be built using two methods: "Build and Install" and "Build as Flatpak."
+Wallwisp can be built using two methods: "Build and Install" and "Build as Flatpak."
 
 1. **Build and Install**
    - This method requires you to have dependencies installed on your system.
    - It installs all components, including scripts, icons, and a desktop file, into a prefix (`~/.local` by default).
-   - If your distro has the necessary packages, "Build and Install" is the quickest Hidamari setup.
+   - If your distro has the necessary packages, "Build and Install" is the quickest Wallwisp setup.
 
 2. **Build as Flatpak**
    - This method doesn't require you to have dependencies installed on your system.
@@ -95,16 +95,16 @@ This removes exactly what `make install` installed (from the same `PREFIX`).
 ## Build as Flatpak
 First, please make sure you have `flatpak` and `flatpak-builder` installed on your system. For more details, please refer to the [Flatpak official documentation](https://docs.flatpak.org/en/latest/first-build.html).
 
-All Flatpak packaging files live under [`pkgs/flatpak`](../pkgs/flatpak/), including the manifest `io.github.jeffshee.Hidamari.json`, the bundled build modules (`vlc.json`, `pypi-deps.json`), VLC patches (`libvlc/`), and the `shared-modules` submodule.
+All Flatpak packaging files live under [`pkgs/flatpak`](../pkgs/flatpak/), including the manifest `io.github.adwaidsuresh123.Wallwisp.json`, the bundled build modules (`vlc.json`, `pypi-deps.json`), VLC patches (`libvlc/`), and the `shared-modules` submodule.
 
 ### Environment Setup
 For Flatpak development, VSCode with the Flatpak extension (`bilelmoussaoui.flatpak-vscode`) is recommended. Alternatively, GNOME Builder is also useful when building Flatpak applications.
 
-When cloning the Hidamari repo, you should also pull the submodules (`shared-modules`), as they are required for building the Flatpak.
+When cloning the Wallwisp repo, you should also pull the submodules (`shared-modules`), as they are required for building the Flatpak.
 
 To do so, use `--recurse-submodules` when cloning:
 ```bash
-git clone --recurse-submodules https://github.com/jeffshee/hidamari.git
+git clone --recurse-submodules https://github.com/AdwaidSuresh123/wallwisp.git
 ```
 Alternatively, if you've already cloned the repo, use the following command:
 ```bash

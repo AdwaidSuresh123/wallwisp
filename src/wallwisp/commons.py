@@ -1,49 +1,49 @@
 import os
 import subprocess
 
-LOGGER_NAME = "Hidamari"
+LOGGER_NAME = "Wallwisp"
 
-PROJECT = "io.github.jeffshee.Hidamari"
+PROJECT = "io.github.adwaidsuresh123.Wallwisp"
 DBUS_NAME_SERVER = f"{PROJECT}.server"
 DBUS_NAME_PLAYER = f"{PROJECT}.player"
 
-# gettext text domain (matches po/meson.build and the installed hidamari.mo)
-TRANSLATION_DOMAIN = "hidamari"
+# gettext text domain (matches po/meson.build and the installed wallwisp.mo)
+TRANSLATION_DOMAIN = "wallwisp"
 
 HOME = os.environ.get("HOME")
 try:
     xdg_video_dir = subprocess.check_output(
         "xdg-user-dir VIDEOS", shell=True, encoding="UTF-8"
     ).replace("\n", "")
-    VIDEO_WALLPAPER_DIR = os.path.join(xdg_video_dir, "Hidamari")
+    VIDEO_WALLPAPER_DIR = os.path.join(xdg_video_dir, "Wallwisp")
 except FileNotFoundError:
-    # xdg-user-dir not found, use $HOME/Hidamari for Video directory instead
-    VIDEO_WALLPAPER_DIR = os.path.join(HOME, "Hidamari")
+    # xdg-user-dir not found, use $HOME/Wallwisp for Video directory instead
+    VIDEO_WALLPAPER_DIR = os.path.join(HOME, "Wallwisp")
 
 xdg_config_home = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
 AUTOSTART_DIR = os.path.join(xdg_config_home, "autostart")
 AUTOSTART_DESKTOP_PATH = os.path.join(AUTOSTART_DIR, f"{PROJECT}.desktop")
 AUTOSTART_DESKTOP_CONTENT = """[Desktop Entry]
-Name=Hidamari
-Exec=hidamari -b
-Icon=io.github.jeffshee.Hidamari
+Name=Wallwisp
+Exec=wallwisp -b
+Icon=io.github.adwaidsuresh123.Wallwisp
 Terminal=false
 Type=Application
 Categories=GTK;Utility;
 StartupNotify=true
 """
 AUTOSTART_DESKTOP_CONTENT_FLATPAK = """[Desktop Entry]
-Name=Hidamari
-Exec=/usr/bin/flatpak run --command=hidamari io.github.jeffshee.Hidamari -b
-Icon=io.github.jeffshee.Hidamari
+Name=Wallwisp
+Exec=/usr/bin/flatpak run --command=wallwisp io.github.adwaidsuresh123.Wallwisp -b
+Icon=io.github.adwaidsuresh123.Wallwisp
 Terminal=false
 Type=Application
 Categories=GTK;Utility;
 StartupNotify=true
-X-Flatpak=io.github.jeffshee.Hidamari
+X-Flatpak=io.github.adwaidsuresh123.Wallwisp
 """
 
-CONFIG_DIR = os.path.join(xdg_config_home, "hidamari")
+CONFIG_DIR = os.path.join(xdg_config_home, "wallwisp")
 CONFIG_PATH = os.path.join(CONFIG_DIR, "config.json")
 
 MODE_NULL = "MODE_NULL"
@@ -65,6 +65,9 @@ CONFIG_KEY_FADE_DURATION_SEC = "fade_duration_sec"
 CONFIG_KEY_FADE_INTERVAL = "fade_interval"
 CONFIG_KEY_SYSTRAY = "is_show_systray"
 CONFIG_KEY_FIRST_TIME = "is_first_time"
+# Optional key, read with a default (on): putting it in CONFIG_TEMPLATE would make
+# existing configs fail ConfigUtil._check and be reset.
+CONFIG_KEY_AUTO_UPSCALE = "is_auto_upscale"
 CONFIG_TEMPLATE = {
     CONFIG_KEY_VERSION: CONFIG_VERSION,
     CONFIG_KEY_MODE: MODE_NULL,
@@ -81,7 +84,7 @@ CONFIG_TEMPLATE = {
     CONFIG_KEY_FIRST_TIME: True,
 }
 
-from hidamari.monitor import MonitorInfo
+from wallwisp.monitor import MonitorInfo
 
 # initialize config according to monitors
 info = MonitorInfo()

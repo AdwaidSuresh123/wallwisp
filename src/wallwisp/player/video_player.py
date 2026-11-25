@@ -18,7 +18,7 @@ from gi.repository import Gdk, Gio, Gtk
 from PIL import Image, ImageFilter
 from pydbus import SessionBus
 
-from hidamari.commons import (
+from wallwisp.commons import (
     CONFIG_DIR,
     CONFIG_KEY_DATA_SOURCE,
     CONFIG_KEY_FADE_DURATION_SEC,
@@ -34,16 +34,16 @@ from hidamari.commons import (
     MODE_STREAM,
     MODE_VIDEO,
 )
-from hidamari.menu import build_menu
-from hidamari.player.base_player import BasePlayer
-from hidamari.utils import (
+from wallwisp.menu import build_menu
+from wallwisp.player.base_player import BasePlayer
+from wallwisp.utils import (
     ActiveHandler,
     ConfigUtil,
     is_flatpak,
     is_gnome,
     is_wayland,
 )
-from hidamari.yt_utils import get_best_audio, get_formats, get_optimal_video
+from wallwisp.yt_utils import get_best_audio, get_formats, get_optimal_video
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -53,7 +53,7 @@ if is_wayland():
         def __init__(self, _: callable):
             pass
 else:
-    from hidamari.utils import WindowHandler
+    from wallwisp.utils import WindowHandler
 
 
 class Fade:
@@ -301,7 +301,7 @@ class PlayerWindow(Gtk.ApplicationWindow):
 class VideoPlayer(BasePlayer):
     """
     <node>
-    <interface name='io.github.jeffshee.hidamari.player'>
+    <interface name='io.github.adwaidsuresh123.wallwisp.player'>
         <property name="mode" type="s" access="read"/>
         <property name="data_source" type="s" access="readwrite"/>
         <property name="volume" type="i" access="readwrite"/>
@@ -482,9 +482,9 @@ class VideoPlayer(BasePlayer):
                 cause the program to stop playback if it's left on for a very long time.
                 """
                 media.add_option("input-repeat=65535")
-                # Prevent awful ear-rape with multiple instances.
-                if not monitor.is_primary():
-                    media.add_option("no-audio")
+                # Wallpapers play silent: an audio track that outlasts the video holds the last
+                # frame at every loop.
+                media.add_option("no-audio")
                 window.set_media(media)
                 window.set_position(0.0)
                 if (

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Wallwisp
+Comment=Live video wallpapers with AI upscaling
+Keywords=wallpaper;video;live;background;
+Exec=wallwisp
+Icon=io.github.adwaidsuresh123.Wallwisp
+Terminal=false
+Type=Application
+Categories=GTK;Utility;
+StartupNotify=true

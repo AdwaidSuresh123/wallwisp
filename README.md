@@ -1,93 +1,85 @@
-<p align="center"><img src="https://raw.githubusercontent.com/jeffshee/hidamari/master/res/hidamari.svg" width="256"></p>
+<p align="center"><img src="res/wallwisp.svg" width="192"></p>
 
-<p align="center">Video wallpaper for Linux. Written in Python. 🐍</p>  
-<p align="center">Hidamari 日溜まり【ひだまり】(n) sunny spot; exposure to the sun</p>
+<h1 align="center">Wallwisp</h1>
 
-# Hidamari　ーひだまりー
-If you like my project, please consider buying me a coffee!! (⁎˃ ꇴ ˂⁎)ｯ
+<p align="center">Live video wallpapers for Linux, with AI upscaling, rotation and smooth loops.</p>
 
-[![Github-sponsors](https://img.shields.io/badge/sponsor-30363D?style=for-the-badge&logo=GitHub-Sponsors&logoColor=#EA4AAA)](https://github.com/sponsors/jeffshee)
-[![Ko-Fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/jeffshee)
-[![BuyMeACoffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/jeffshee)
+![Wallwisp choosing a video wallpaper](res/screenshot-1.png)
 
-Also please don't forget to click that star button! 🌟  
-Your support is truly appreciated!
+## Features
 
-## Join our Discord!
+New in Wallwisp:
 
-[![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/mP7yg4gX7g)
+- **AI upscaling.** Videos smaller than your screen are upscaled once with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) on your GPU (Vulkan), so they stay sharp. Automatic for new videos (can be switched off in the menu) or on demand with the 🔍 button. It waits while another program is using the GPU.
+- **Rotate** sideways videos clockwise or counter-clockwise.
+- **Smooth Loop.** Right-click a video and choose *Smooth Loop*: black frames at the ends are trimmed and the end is crossfaded into the start, so the loop has no visible jump.
+- **Silent playback.** Wallpapers play without sound, which also removes the short freeze at the loop point.
 
-## For GNOME user 🐾
-Please also check my new project [Hanabi](https://github.com/jeffshee/gnome-ext-hanabi)! While the project is still in its infancy, it has the potential to become more integrated with GNOME Shell
+Inherited from Hidamari:
 
-## Features 🔥
+- Autostart after login
+- Pause when a window is maximized or full screen (X11)
+- Blurred still frame applied as the GNOME background
+- Hardware-accelerated decoding (VLC)
+- Multi-monitor support
+- Streams (yt-dlp) and web pages as wallpapers
+- "I'm feeling lucky" random wallpaper
 
-There are several solutions to achieve video as wallpaper on Linux, for example:
+## Install
 
-1. [Xwinwrap + mpv](https://www.linuxuprising.com/2019/05/livestream-wallpaper-for-your-gnome.html)
-2. [Komorebi](https://github.com/cheesecakeufo/komorebi)
+Wallwisp is a Flatpak. Download `wallwisp.flatpak` from the [latest release](https://github.com/AdwaidSuresh123/wallwisp/releases/latest), then run:
 
-Hidamari offers similar feature as above, with additional features listed below:
-
-- [x] Autostart after login
-- [x] Apply static wallpaper with blur effect <sup>1</sup>
-- [x] Detect maximized window and fullscreen mode <sup>2</sup>
-- [x] Volume control
-- [x] Mute/Pause the playback anytime with just 2 clicks!
-- [x] I'm feeling lucky <sup>3</sup>
-- [x] Hardware accelerated video decoding! <sup>4</sup>
-- [x] Gnome Wayland support!
-- [x] Multi-monitor support!
-- [x] Streaming URL support! <sup>5</sup>
-- [x] Webpage as wallpaper! <sup>6</sup>
-- [ ] You name it! =)
-
-<sup>1</sup> Video frame can be applied as system wallpaper, look great in <i>GNOME</i> (currently GNOME exclusive, support for other DE might be added if requested...)  
-<sup>2</sup> Automatically pauses playback when maximized window or full screen mode is detected (currently X11 only...)  
-<sup>3</sup> Randomly select and play a video  
-<sup>4</sup> Use <i>vlc</i> as backend (currently HW acceleration doesn't work with Nvidia+Wayland combination...)     
-<sup>5</sup> Use <i>yt-dlp</i> as backend, tested with YouTube videos  
-<sup>6</sup> Theoretically it can be anything from a normal webpage to <i>Unity/Godot WebGL games</i>, be creative!
-
-## Installation ⏬
-### Flatpak 📦
-It is available on Flathub!
-
-<a href='https://flathub.org/apps/details/io.github.jeffshee.Hidamari'><img width='240' alt='Download Hidamari on Flathub' src='https://flathub.org/assets/badges/flathub-badge-en.png'/></a>
-
-#### Command line instructions
-Install:  
-Make sure to follow the [setup guide](https://flatpak.org/setup/) before installing
-```
-flatpak install flathub io.github.jeffshee.Hidamari
-```
-Run:  
-```
-flatpak run io.github.jeffshee.Hidamari
+```bash
+flatpak install --user wallwisp.flatpak
 ```
 
-### Unofficial package
-These are maintained by the community!
-| Distro     | URL                                     | Maintainer                            |
-|------------|-----------------------------------------|---------------------------------------|
-| Arch Linux | [![AUR](https://img.shields.io/aur/version/hidamari?style=for-the-badge)](https://aur.archlinux.org/packages/hidamari) | None |
+The GNOME runtime it needs comes from [Flathub](https://flatpak.org/setup/), so set that up first if you haven't.
 
-## Screenshot 📸
+If the wallpaper stops shortly after you close Wallwisp's window, allow it to run in the background:
 
-![](https://raw.githubusercontent.com/jeffshee/hidamari/master/res/screenshot-1.png)
-![](https://raw.githubusercontent.com/jeffshee/hidamari/master/res/screenshot-2.png)
-![](https://raw.githubusercontent.com/jeffshee/hidamari/master/res/screenshot-3.png)
+```bash
+flatpak permission-set background background io.github.adwaidsuresh123.Wallwisp yes
+```
 
-## Please!! 🙏
+## Use
 
-Collaboration is welcome! Let's make it better together~  
-Feel free to open an issue if you have any problem or suggestion 🤗  
+1. Click the folder button and put your videos in `~/Videos/Wallwisp`, then click Refresh.
+2. Select a video and click **Apply**.
+3. Right-click a video for **Rotate**, **AI Upscale** and **Smooth Loop**. The ☰ menu has the other options, including autostart and automatic upscaling.
 
-## Contributors ✨
+Processing (rotate, upscale, smooth) replaces the video file with the new version. Keep your originals somewhere else if you want them.
 
-<a href="https://github.com/jeffshee/hidamari/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=jeffshee/hidamari" />
-</a>
+## Build from source
 
-Made with [contributors-img](https://contrib.rocks).  
-Icons made by [Freepik](http://www.freepik.com/) from [Flaticon](https://www.flaticon.com)
+```bash
+git clone --recurse-submodules https://github.com/AdwaidSuresh123/wallwisp.git
+cd wallwisp
+flatpak install --user flathub org.gnome.Sdk//50 org.flatpak.Builder
+flatpak run --command=flatpak-builder org.flatpak.Builder --force-clean --repo=.flatpak/repo \
+  build-flatpak pkgs/flatpak/io.github.adwaidsuresh123.Wallwisp.json
+flatpak build-bundle .flatpak/repo wallwisp.flatpak io.github.adwaidsuresh123.Wallwisp
+flatpak install --user wallwisp.flatpak
+```
+
+Install with your system's `flatpak` as above rather than with `--install` inside the Builder app: from inside its sandbox the launcher path can end up wrong and the app won't appear in your app menu.
+
+See [docs/dev.md](docs/dev.md) for development notes.
+
+## Credits and license
+
+Wallwisp is a fork of [Hidamari](https://github.com/jeffshee/hidamari) by [Jeff Shee](https://github.com/jeffshee) and its [contributors](https://github.com/jeffshee/hidamari/graphs/contributors). Thank you!
+
+Changes from Hidamari 3.7, made by Adwaid Suresh in November 2026: new name and logo, AI upscaling, rotation, Smooth Loop, silent playback, and related fixes.
+
+Wallwisp is free software under the [GNU General Public License v3.0 or later](COPYING).
+
+Bundled components:
+
+| Component | License |
+|---|---|
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) models | BSD-3-Clause |
+| [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) | MIT |
+| [ncnn](https://github.com/Tencent/ncnn) | BSD-3-Clause |
+| [VLC](https://www.videolan.org/) (libVLC) | LGPL-2.1-or-later |
+
+Some interface icons are by [Freepik](https://www.freepik.com) from [Flaticon](https://www.flaticon.com).

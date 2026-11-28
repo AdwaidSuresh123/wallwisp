@@ -15,6 +15,7 @@ New in Wallwisp:
 - **Smooth Loop.** Right-click a video and choose *Smooth Loop*: black frames at the ends are trimmed and the end is crossfaded into the start, so the loop has no visible jump.
 - **Silent playback.** Wallpapers play without sound, which also removes the short freeze at the loop point.
 - **Hover previews.** Rest the pointer on a video and its thumbnail plays it, looped, until you move away.
+- **In-app updates.** A red dot on the ☰ button means a new release is out; *Update* in that menu installs it and restarts Wallwisp.
 
 Inherited from Hidamari:
 
@@ -35,6 +36,8 @@ flatpak install --user wallwisp.flatpak
 ```
 
 The GNOME runtime it needs comes from [Flathub](https://flatpak.org/setup/), so set that up first if you haven't.
+
+Wallwisp checks for a new release each time you open its window. When one is out, a red dot appears on the ☰ button: choose **Update** in that menu and Wallwisp downloads, installs and restarts itself.
 
 If the wallpaper stops shortly after you close Wallwisp's window, allow it to run in the background:
 
@@ -70,7 +73,7 @@ See [docs/dev.md](docs/dev.md) for development notes.
 
 Wallwisp is a fork of [Hidamari](https://github.com/jeffshee/hidamari) by [Jeff Shee](https://github.com/jeffshee) and its [contributors](https://github.com/jeffshee/hidamari/graphs/contributors). Thank you!
 
-Changes from Hidamari 3.7, made by Adwaid Suresh in November 2026: new name and logo, AI upscaling, rotation, Smooth Loop, silent playback, hover previews, and related fixes.
+Changes from Hidamari 3.7, made by Adwaid Suresh in November 2026: new name and logo, AI upscaling, rotation, Smooth Loop, silent playback, hover previews, in-app updates, and related fixes.
 
 Wallwisp is free software under the [GNU General Public License v3.0 or later](COPYING).
 

@@ -6,6 +6,7 @@ LOGGER_NAME = "Wallwisp"
 PROJECT = "io.github.adwaidsuresh123.Wallwisp"
 DBUS_NAME_SERVER = f"{PROJECT}.server"
 DBUS_NAME_PLAYER = f"{PROJECT}.player"
+RELEASES_URL = "https://github.com/AdwaidSuresh123/wallwisp/releases"
 
 # gettext text domain (matches po/meson.build and the installed wallwisp.mo)
 TRANSLATION_DOMAIN = "wallwisp"

@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import math
 import os
@@ -12,10 +13,11 @@ from fractions import Fraction
 import gi
 
 gi.require_version("GnomeDesktop", "4.0")
+import requests
 from gi.repository import GdkPixbuf, Gio, GLib, GnomeDesktop
 from PIL import Image, ImageChops, ImageStat
 
-from wallwisp.commons import LOGGER_NAME
+from wallwisp.commons import LOGGER_NAME, PROJECT, RELEASES_URL
 from wallwisp.utils import is_flatpak
 
 logger = logging.getLogger(LOGGER_NAME)
@@ -56,6 +58,10 @@ THUMBNAIL_HEIGHT = 96
 PREVIEW_FPS = 12
 PREVIEW_HOVER_DELAY_MS = 250
 
+# Updates: each GitHub release carries this Flatpak bundle and a "<bundle>.sha256" beside it.
+UPDATE_BUNDLE = "wallwisp.flatpak"
+UPDATE_DOT_COLOR = "#e01b24"
+
 
 def _vp9_args():
     return [
@@ -65,7 +71,7 @@ def _vp9_args():
 
 
 def _run(cmd):
-    subprocess.run(cmd, check=True, capture_output=True, text=True)
+    return subprocess.run(cmd, check=True, capture_output=True, text=True)
 
 
 def _reencode_in_place(video_path, ffmpeg_args, out_sec, progress=None):
@@ -383,6 +389,70 @@ class VideoPreview:
 
     def stop(self):
         self._proc.kill()
+
+
+def parse_version(text):
+    """"v1.2.3" or "1.2.3" -> (1, 2, 3). ValueError if it isn't a version."""
+    return tuple(int(part) for part in text.removeprefix("v").split("."))
+
+
+def latest_release_tag():
+    """Tag of the newest GitHub release, from the /releases/latest redirect.
+
+    Not the REST API: its anonymous rate limit is easily used up behind a shared IP.
+    """
+    response = requests.head(f"{RELEASES_URL}/latest", allow_redirects=False, timeout=10)
+    response.raise_for_status()
+    return response.headers["Location"].rstrip("/").rsplit("/", 1)[-1]
+
+
+def download_update(tag, path, progress):
+    """Download release `tag`'s bundle to `path`, checked against its published SHA-256.
+
+    `progress` is called with the percentage downloaded.
+    """
+    url = f"{RELEASES_URL}/download/{tag}/{UPDATE_BUNDLE}"
+    checksum = requests.get(f"{url}.sha256", timeout=10)
+    checksum.raise_for_status()
+    digest = hashlib.sha256()
+    with requests.get(url, stream=True, timeout=30) as response, open(path, "wb") as f:
+        response.raise_for_status()
+        total = int(response.headers.get("Content-Length", 0))
+        for chunk in response.iter_content(1 << 20):
+            f.write(chunk)
+            digest.update(chunk)
+            if total:
+                progress(100 * f.tell() // total)
+    if checksum.text.split()[:1] != [digest.hexdigest()]:
+        raise ValueError(f"{UPDATE_BUNDLE} doesn't match its published SHA-256")
+
+
+def install_update(bundle_path):
+    """Install a bundle with the host's flatpak, into the installation this copy runs from.
+
+    Skipped if another build is already installed there (updated but not restarted yet).
+    """
+    info = GLib.KeyFile()
+    info.load_from_file("/.flatpak-info", GLib.KeyFileFlags.NONE)
+    user = info.get_string("Instance", "app-path").startswith(os.path.expanduser("~/"))
+    flatpak = ["flatpak-spawn", "--host", "flatpak"]
+    installation = "--user" if user else "--system"
+    installed = _run(flatpak + ["info", installation, "--show-commit", PROJECT]).stdout.strip()
+    if installed == info.get_string("Instance", "app-commit"):
+        _run(flatpak + ["install", installation, "--noninteractive", "-y", bundle_path])
+
+
+def relaunch_when_closed():
+    """Start Wallwisp again on the host (detached) once every running instance has exited."""
+    script = (
+        'for i in $(seq 60); do flatpak ps --columns=application | grep -qx "$0" || break; sleep 0.5; done; '
+        'exec flatpak run "$0"'
+    )
+    # No pipes: the relaunched app would hold them open and the call would never return.
+    subprocess.run(
+        ["flatpak-spawn", "--host", "setsid", "-f", "sh", "-c", script, PROJECT],
+        check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
 
 
 def debounce(wait_time):

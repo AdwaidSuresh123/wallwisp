@@ -119,3 +119,6 @@ Alternatively, build and install it from the command line (run from the reposito
 ```bash
 make flatpak
 ```
+
+### Release
+Bump `version` in `meson.build` and add a `<release>` to the appdata, then run `make bundle`. Tag the release `vX.Y.Z` and attach both `wallwisp.flatpak` and `wallwisp.flatpak.sha256`: Wallwisp's Update button compares that tag with its own version and only installs a bundle that matches the `.sha256`.

@@ -3,6 +3,7 @@ import multiprocessing as mp
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 from gettext import gettext as _
 
@@ -43,12 +44,19 @@ from wallwisp.gui.gui_utils import (
     PREVIEW_HOVER_DELAY_MS,
     REALESRGAN_BIN,
     THUMBNAIL_HEIGHT,
+    UPDATE_BUNDLE,
+    UPDATE_DOT_COLOR,
     VideoPreview,
     analyze_loop,
     debounce,
+    download_update,
     get_thumbnail,
     gpu_compute_apps,
+    install_update,
+    latest_release_tag,
+    parse_version,
     probe_video,
+    relaunch_when_closed,
     rotate_video,
     smooth_loop_video,
     upscale_video,
@@ -58,6 +66,7 @@ from wallwisp.utils import (
     ConfigUtil,
     get_video_paths,
     init_translations,
+    is_flatpak,
     is_gnome,
     is_wayland,
     setup_autostart,
@@ -109,6 +118,9 @@ class ControlPanel(Gtk.Application):
         self.preview = None  # VideoPreview playing in the hovered thumbnail
         self.preview_shown = None  # frame the preview last put in the grid
         self.preview_still = None  # thumbnail to put back
+        self.update_tag = None  # newer GitHub release, e.g. "v1.2.0"
+        self.update_button = None
+        self.update_dot = None
 
         self.is_autostart = os.path.isfile(AUTOSTART_DESKTOP_PATH)
 
@@ -184,6 +196,7 @@ class ControlPanel(Gtk.Application):
             ("rotate_clockwise", lambda *_: self.on_rotate("clock")),
             ("rotate_counterclockwise", lambda *_: self.on_rotate("cclock")),
             ("upscale", self.on_upscale),
+            ("update", self.on_update),
             ("local_web_page_apply", self.on_local_web_page_apply),
             ("play_pause", self.on_play_pause),
             ("feeling_lucky", self.on_feeling_lucky),
@@ -242,14 +255,24 @@ class ControlPanel(Gtk.Application):
             action.connect("change-state", handler)
             self.add_action(action)
 
-        # Auto-upscale switch, below the other quick toggles.
+        # Auto-upscale switch and Update button, below the other quick toggles.
         anchor = self.builder.get_object("ToggleMuteWhenMaximized")
         quick_toggles = anchor.get_parent()
+
+        def add_below(above, button):
+            quick_toggles.pack_start(button, False, True, 0)
+            quick_toggles.reorder_child(button, quick_toggles.child_get_property(above, "position") + 1)
+            button.show()
+
         button = Gtk.ModelButton(text=_("Auto AI upscale new videos"), action_name="app.auto_upscale")
         button.set_tooltip_text(_("Upscale new videos smaller than the screen with Real-ESRGAN (GPU)"))
-        quick_toggles.pack_start(button, False, True, 0)
-        quick_toggles.reorder_child(button, quick_toggles.child_get_property(anchor, "position") + 1)
-        button.show()
+        add_below(anchor, button)
+        if is_flatpak():  # an update installs the release's Flatpak bundle
+            self.update_button = Gtk.ModelButton(action_name="app.update")
+            add_below(button, self.update_button)
+            self._setup_update_dot()
+            self._set_update_label(_("Check for updates"))
+            threading.Thread(target=self._check_update, args=(False,), daemon=True).start()
 
         if is_wayland():
             self.builder.get_object("TogglePauseWhenMaximized").set_visible(False)
@@ -720,6 +743,100 @@ class ControlPanel(Gtk.Application):
                     None, None, None, None, 0, Gtk.get_current_event_time()
                 )
                 return True
+        return False
+
+    def _setup_update_dot(self):
+        """Red dot on the ☰ button, shown while an update is available."""
+        menu_button = self.builder.get_object("menubutton1")
+        icon = menu_button.get_child()
+        menu_button.remove(icon)
+        overlay = Gtk.Overlay()
+        overlay.add(icon)
+        self.update_dot = Gtk.Box(halign=Gtk.Align.END, valign=Gtk.Align.START, no_show_all=True)
+        self.update_dot.get_style_context().add_class("update-dot")
+        overlay.add_overlay(self.update_dot)
+        menu_button.add(overlay)
+        overlay.show()
+        css = Gtk.CssProvider()
+        css.load_from_data(
+            f".update-dot {{ background-color: {UPDATE_DOT_COLOR}; border-radius: 50%;"
+            " min-width: 8px; min-height: 8px; }".encode()
+        )
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+    def _set_update_label(self, text, dot=False):
+        label = GLib.markup_escape_text(text)
+        if dot:
+            label += f' <span foreground="{UPDATE_DOT_COLOR}">●</span>'
+        self.update_button.set_property("text", label)
+        self.update_button.set_property("use-markup", True)  # setting the text turns markup off
+        self.update_dot.set_visible(dot)
+        return False
+
+    def on_update(self, *_args):
+        if self.update_tag is None:
+            self._set_update_label(_("Checking for updates…"))
+            threading.Thread(target=self._check_update, args=(True,), daemon=True).start()
+        elif self.busy:
+            self._show_message(_("Wait for the running video jobs to finish, then update."))
+        else:
+            self.lookup_action("update").set_enabled(False)
+            self.hold()  # finish even if the window is closed
+            threading.Thread(target=self._install_update, daemon=True).start()
+
+    def _check_update(self, manual):
+        tag, error = None, None
+        try:
+            latest = latest_release_tag()
+            if parse_version(latest) > parse_version(self.version):
+                tag = latest
+        except (requests.RequestException, KeyError, ValueError) as e:
+            error = str(e)
+        GLib.idle_add(self._on_update_checked, tag, error, manual)
+
+    def _on_update_checked(self, tag, error, manual):
+        self.update_tag = tag
+        if tag:
+            self._set_update_label(_("Update to {version}").format(version=tag), dot=True)
+        else:
+            self._set_update_label(_("Check for updates"))
+        if manual and error:
+            self._show_error(_("Couldn't check for updates:\n{error}").format(error=error))
+        elif manual and not tag:
+            self._show_message(_("Wallwisp {version} is the latest version.").format(version=self.version))
+        return False
+
+    def _install_update(self):
+        error = None
+        try:
+            with tempfile.TemporaryDirectory(dir=GLib.get_user_cache_dir()) as tmp_dir:
+                bundle = os.path.join(tmp_dir, UPDATE_BUNDLE)
+                download_update(
+                    self.update_tag,
+                    bundle,
+                    lambda pct: GLib.idle_add(
+                        self._set_update_label, _("Downloading update… {pct}%").format(pct=pct)
+                    ),
+                )
+                GLib.idle_add(self._set_update_label, _("Installing update…"))
+                install_update(bundle)
+            relaunch_when_closed()
+        except subprocess.CalledProcessError as e:
+            error = (e.stderr or "").strip() or str(e)
+        except (requests.RequestException, OSError, ValueError) as e:
+            error = str(e)
+        GLib.idle_add(self._on_update_installed, error)
+
+    def _on_update_installed(self, error):
+        self.release()
+        if error is None:
+            self.on_quit()  # the relauncher starts the new version once this one has exited
+            return False
+        self.lookup_action("update").set_enabled(True)
+        self._set_update_label(_("Update to {version}").format(version=self.update_tag), dot=True)
+        self._show_error(_("Update failed:\n{error}").format(error=error))
         return False
 
     def on_icon_view_motion(self, widget, event):

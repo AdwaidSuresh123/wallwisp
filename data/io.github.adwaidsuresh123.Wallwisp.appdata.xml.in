@@ -16,6 +16,7 @@
       <li>Rotate sideways videos with one click</li>
       <li>Smooth Loop crossfades the end of a clip into its start, so it loops without a jump</li>
       <li>Hover over a video to preview it in its thumbnail</li>
+      <li>Updates itself from the menu when a new release is out</li>
       <li>Plays silently and pauses while a window is maximized</li>
       <li>Streams and web pages can be wallpapers too</li>
     </ul>
@@ -28,6 +29,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.0" date="2026-11-28" type="stable">
+      <description>
+        <ul>
+          <li>In-app updates: a red dot on the menu button shows when a new release is out, and Update downloads, verifies and installs it, then restarts Wallwisp</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-11-28" type="stable">
       <description>
         <ul>

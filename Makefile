@@ -4,7 +4,8 @@
 BUILDDIR    ?= _build
 PREFIX      ?= $(HOME)/.local
 FLATPAK_DIR ?= build-flatpak
-MANIFEST    := pkgs/flatpak/io.github.adwaidsuresh123.Wallwisp.json
+APP_ID      := io.github.adwaidsuresh123.Wallwisp
+MANIFEST    := pkgs/flatpak/$(APP_ID).json
 
 .DEFAULT_GOAL := help
 
@@ -59,6 +60,13 @@ flatpak: ## Build & install the Flatpak (pulls SDK/Platform from flathub)
 	flatpak-builder --user --install --force-clean \
 		--install-deps-from=flathub $(FLATPAK_DIR) $(MANIFEST)
 
+bundle: ## Build the release files wallwisp.flatpak and wallwisp.flatpak.sha256
+	flatpak-builder --user --force-clean --install-deps-from=flathub \
+		--repo=.flatpak/repo $(FLATPAK_DIR) $(MANIFEST)
+	flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+		.flatpak/repo wallwisp.flatpak $(APP_ID)
+	sha256sum wallwisp.flatpak > wallwisp.flatpak.sha256
+
 # --- Housekeeping -----------------------------------------------------------
 
 clean: ## Remove build directories and tool caches
@@ -69,4 +77,4 @@ help: ## Show this help
 		| sort \
 		| awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-.PHONY: sync run lint format build install uninstall pot update-po pypi-deps flatpak clean help
+.PHONY: sync run lint format build install uninstall pot update-po pypi-deps flatpak bundle clean help

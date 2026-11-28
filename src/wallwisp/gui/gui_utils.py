@@ -16,6 +16,8 @@ gi.require_version("GnomeDesktop", "4.0")
 import requests
 from gi.repository import GdkPixbuf, Gio, GLib, GnomeDesktop
 from PIL import Image, ImageChops, ImageStat
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
 
 from wallwisp.commons import LOGGER_NAME, PROJECT, RELEASES_URL
 from wallwisp.utils import is_flatpak
@@ -61,6 +63,8 @@ PREVIEW_HOVER_DELAY_MS = 250
 # Updates: each GitHub release carries this Flatpak bundle and a "<bundle>.sha256" beside it.
 UPDATE_BUNDLE = "wallwisp.flatpak"
 UPDATE_DOT_COLOR = "#e01b24"
+HTTP_TIMEOUT_SEC = 30
+HTTP_RETRIES = 3
 
 
 def _vp9_args():
@@ -396,12 +400,19 @@ def parse_version(text):
     return tuple(int(part) for part in text.removeprefix("v").split("."))
 
 
+def _http():
+    """A requests session that retries: some networks drop TLS handshakes to GitHub's asset host."""
+    session = requests.Session()
+    session.mount("https://", HTTPAdapter(max_retries=Retry(total=HTTP_RETRIES, backoff_factor=0.5)))
+    return session
+
+
 def latest_release_tag():
     """Tag of the newest GitHub release, from the /releases/latest redirect.
 
     Not the REST API: its anonymous rate limit is easily used up behind a shared IP.
     """
-    response = requests.head(f"{RELEASES_URL}/latest", allow_redirects=False, timeout=10)
+    response = _http().head(f"{RELEASES_URL}/latest", allow_redirects=False, timeout=HTTP_TIMEOUT_SEC)
     response.raise_for_status()
     return response.headers["Location"].rstrip("/").rsplit("/", 1)[-1]
 
@@ -412,10 +423,11 @@ def download_update(tag, path, progress):
     `progress` is called with the percentage downloaded.
     """
     url = f"{RELEASES_URL}/download/{tag}/{UPDATE_BUNDLE}"
-    checksum = requests.get(f"{url}.sha256", timeout=10)
+    http = _http()
+    checksum = http.get(f"{url}.sha256", timeout=HTTP_TIMEOUT_SEC)
     checksum.raise_for_status()
     digest = hashlib.sha256()
-    with requests.get(url, stream=True, timeout=30) as response, open(path, "wb") as f:
+    with http.get(url, stream=True, timeout=HTTP_TIMEOUT_SEC) as response, open(path, "wb") as f:
         response.raise_for_status()
         total = int(response.headers.get("Content-Length", 0))
         for chunk in response.iter_content(1 << 20):

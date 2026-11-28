@@ -39,6 +39,12 @@ The GNOME runtime it needs comes from [Flathub](https://flatpak.org/setup/), so 
 
 Wallwisp checks for a new release each time you open its window. When one is out, a red dot appears on the ☰ button: choose **Update** in that menu and Wallwisp downloads, installs and restarts itself.
 
+Versions before 1.2.0 have no Update button. Update those once from a terminal, then choose *Quit Wallwisp* in the ☰ menu and open Wallwisp again:
+
+```bash
+cd /tmp && curl -fL --retry 3 -O https://github.com/AdwaidSuresh123/wallwisp/releases/latest/download/wallwisp.flatpak -O https://github.com/AdwaidSuresh123/wallwisp/releases/latest/download/wallwisp.flatpak.sha256 && sha256sum -c wallwisp.flatpak.sha256 && flatpak install --user -y wallwisp.flatpak
+```
+
 If the wallpaper stops shortly after you close Wallwisp's window, allow it to run in the background:
 
 ```bash

@@ -14,6 +14,7 @@ New in Wallwisp:
 - **Rotate** sideways videos clockwise or counter-clockwise.
 - **Smooth Loop.** Right-click a video and choose *Smooth Loop*: black frames at the ends are trimmed and the end is crossfaded into the start, so the loop has no visible jump.
 - **Silent playback.** Wallpapers play without sound, which also removes the short freeze at the loop point.
+- **Hover previews.** Rest the pointer on a video and its thumbnail plays it, looped, until you move away.
 
 Inherited from Hidamari:
 
@@ -69,7 +70,7 @@ See [docs/dev.md](docs/dev.md) for development notes.
 
 Wallwisp is a fork of [Hidamari](https://github.com/jeffshee/hidamari) by [Jeff Shee](https://github.com/jeffshee) and its [contributors](https://github.com/jeffshee/hidamari/graphs/contributors). Thank you!
 
-Changes from Hidamari 3.7, made by Adwaid Suresh in November 2026: new name and logo, AI upscaling, rotation, Smooth Loop, silent playback, and related fixes.
+Changes from Hidamari 3.7, made by Adwaid Suresh in November 2026: new name and logo, AI upscaling, rotation, Smooth Loop, silent playback, hover previews, and related fixes.
 
 Wallwisp is free software under the [GNU General Public License v3.0 or later](COPYING).
 
@@ -80,6 +81,8 @@ Bundled components:
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) models | BSD-3-Clause |
 | [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) | MIT |
 | [ncnn](https://github.com/Tencent/ncnn) | BSD-3-Clause |
+| [glslang](https://github.com/KhronosGroup/glslang) | BSD-3-Clause, BSD-2-Clause, MIT, Apache-2.0 |
+| [libwebp](https://chromium.googlesource.com/webm/libwebp) | BSD-3-Clause |
 | [VLC](https://www.videolan.org/) (libVLC) | LGPL-2.1-or-later |
 
 Some interface icons are by [Freepik](https://www.freepik.com) from [Flaticon](https://www.flaticon.com).

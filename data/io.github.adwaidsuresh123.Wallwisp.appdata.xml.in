@@ -15,6 +15,7 @@
       <li>AI upscaling with Real-ESRGAN, so low-resolution videos look sharp on your screen</li>
       <li>Rotate sideways videos with one click</li>
       <li>Smooth Loop crossfades the end of a clip into its start, so it loops without a jump</li>
+      <li>Hover over a video to preview it in its thumbnail</li>
       <li>Plays silently and pauses while a window is maximized</li>
       <li>Streams and web pages can be wallpapers too</li>
     </ul>
@@ -27,6 +28,14 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.1.0" date="2026-11-28" type="stable">
+      <description>
+        <ul>
+          <li>Hover previews: rest the pointer on a video to play it in its thumbnail</li>
+          <li>Real-ESRGAN is now built from source instead of using a prebuilt binary</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-25" type="stable">
       <description>
         <p>First release of Wallwisp, modified from Hidamari 3.7.</p>

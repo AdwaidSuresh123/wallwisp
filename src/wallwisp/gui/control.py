@@ -40,7 +40,10 @@ from wallwisp.commons import (
     VIDEO_WALLPAPER_DIR,
 )
 from wallwisp.gui.gui_utils import (
+    PREVIEW_HOVER_DELAY_MS,
     REALESRGAN_BIN,
+    THUMBNAIL_HEIGHT,
+    VideoPreview,
     analyze_loop,
     debounce,
     get_thumbnail,
@@ -101,6 +104,11 @@ class ControlPanel(Gtk.Application):
         self.busy = {}  # video path -> status shown in its label while a job runs
         self.failed = set()  # (video path, mtime) of failed jobs, skipped by the auto scan
         self.upscale_lock = threading.Lock()
+        self.hover_idx = None  # grid index under the pointer
+        self.hover_timer = 0
+        self.preview = None  # VideoPreview playing in the hovered thumbnail
+        self.preview_shown = None  # frame the preview last put in the grid
+        self.preview_still = None  # thumbnail to put back
 
         self.is_autostart = os.path.isfile(AUTOSTART_DESKTOP_PATH)
 
@@ -252,6 +260,14 @@ class ControlPanel(Gtk.Application):
             self.builder.get_object("ToggleStaticWallpaper").set_visible(False)
             self.builder.get_object("LabelBlurRadius").set_visible(False)
             self.builder.get_object("SpinBlurRadius").set_visible(False)
+
+        self.icon_view: Gtk.IconView = self.builder.get_object("IconView")
+        self.icon_view.set_pixbuf_column(0)
+        self.icon_view.set_text_column(1)
+        self.icon_view.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        self.icon_view.connect("button-press-event", self.on_icon_view_button_press)
+        self.icon_view.connect("motion-notify-event", self.on_icon_view_motion)
+        self.icon_view.connect("leave-notify-event", self.on_icon_view_leave)
 
         self._reload_all_widgets()
 
@@ -706,6 +722,53 @@ class ControlPanel(Gtk.Application):
                 return True
         return False
 
+    def on_icon_view_motion(self, widget, event):
+        tree_path = widget.get_path_at_pos(event.x, event.y)
+        idx = tree_path.get_indices()[0] if tree_path else None
+        if idx != self.hover_idx:
+            self._stop_preview()
+            self.hover_idx = idx
+            if idx is not None:
+                self.hover_timer = GLib.timeout_add(PREVIEW_HOVER_DELAY_MS, self._start_preview)
+        return False
+
+    def on_icon_view_leave(self, *_args):
+        self._stop_preview()
+        self.hover_idx = None
+        return False
+
+    def _start_preview(self):
+        self.hover_timer = 0
+        still = self.icon_view.get_model()[self.hover_idx][0]
+        try:
+            self.preview = VideoPreview(
+                self.video_paths[self.hover_idx], still.get_width(), still.get_height(), self._show_preview_frame
+            )
+        except OSError as e:
+            logger.debug("[Preview] %s", e)
+        return False
+
+    def _show_preview_frame(self, preview, pixbuf):
+        if preview is self.preview:
+            row = self.icon_view.get_model()[self.hover_idx]
+            if row[0] is not self.preview_shown:  # first frame, or the thumbnail loaded meanwhile
+                self.preview_still = row[0]
+            row[0] = self.preview_shown = pixbuf
+        return False
+
+    def _stop_preview(self):
+        if self.hover_timer:
+            GLib.source_remove(self.hover_timer)
+            self.hover_timer = 0
+        if self.preview is not None:
+            self.preview.stop()
+            self.preview = None
+        if self.preview_shown is not None:
+            row = self.icon_view.get_model()[self.hover_idx]
+            if row[0] is self.preview_shown:
+                row[0] = self.preview_still
+            self.preview_shown = None
+
     def on_quit(self, *_):
         if self.server is not None:
             try:
@@ -741,15 +804,13 @@ class ControlPanel(Gtk.Application):
         toggle_mute.set_state = self.is_autostart
 
     def _reload_icon_view(self, *_):
+        self._stop_preview()
+        self.hover_idx = None
         self.video_paths = get_video_paths()
         list_store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
-        self.icon_view: Gtk.IconView = self.builder.get_object("IconView")
-        self.icon_view.set_pixbuf_column(0)
-        self.icon_view.set_text_column(1)
         self.icon_view.set_model(list_store)
-        self.icon_view.connect("button-press-event", self.on_icon_view_button_press)
         for idx, video_path in enumerate(self.video_paths):
-            pixbuf = Gtk.IconTheme().get_default().load_icon("video-x-generic", 96, 0)
+            pixbuf = Gtk.IconTheme().get_default().load_icon("video-x-generic", THUMBNAIL_HEIGHT, 0)
             list_store.append([pixbuf, self._video_label(video_path)])
             thread = threading.Thread(target=get_thumbnail, args=(video_path, list_store, idx))
             thread.daemon = True

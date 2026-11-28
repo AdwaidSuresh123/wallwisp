@@ -127,36 +127,54 @@
             "name": "realesrgan-ncnn-vulkan",
             "buildsystem": "simple",
             "build-commands": [
-                "install -Dm755 realesrgan-ncnn-vulkan -t /app/lib/realesrgan",
-                "install -Dm644 models/realesr-animevideov3-x*.bin models/realesr-animevideov3-x*.param -t /app/lib/realesrgan/models",
+                "cmake -S src -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_SYSTEM_NCNN=OFF -DUSE_SYSTEM_WEBP=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+                "cmake --build build -j ${FLATPAK_BUILDER_N_JOBS}",
+                "install -Dm755 build/realesrgan-ncnn-vulkan -t /app/lib/realesrgan",
+                "install -Dm644 models-zip/models/realesr-animevideov3-x*.bin models-zip/models/realesr-animevideov3-x*.param -t /app/lib/realesrgan/models",
                 "install -d /app/bin",
                 "ln -s ../lib/realesrgan/realesrgan-ncnn-vulkan /app/bin/realesrgan-ncnn-vulkan",
-                "install -Dm644 LICENSE-Real-ESRGAN LICENSE-Real-ESRGAN-ncnn-vulkan LICENSE-ncnn -t /app/share/licenses/realesrgan-ncnn-vulkan"
+                "install -Dm644 LICENSE /app/share/licenses/realesrgan-ncnn-vulkan/LICENSE-Real-ESRGAN-ncnn-vulkan",
+                "install -Dm644 LICENSE-Real-ESRGAN -t /app/share/licenses/realesrgan-ncnn-vulkan",
+                "install -Dm644 src/ncnn/LICENSE.txt /app/share/licenses/realesrgan-ncnn-vulkan/LICENSE-ncnn",
+                "install -Dm644 src/ncnn/glslang/LICENSE.txt /app/share/licenses/realesrgan-ncnn-vulkan/LICENSE-glslang",
+                "install -Dm644 src/libwebp/COPYING /app/share/licenses/realesrgan-ncnn-vulkan/LICENSE-libwebp"
             ],
             "sources": [
                 {
                     "type": "archive",
+                    "url": "https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/archive/37026f49824c5cf84062e7c6a5dd71445dcf610f.tar.gz",
+                    "sha256": "459bcc0d18d4bb9adde7e6f6c8c1c3e3a46989cd09c0120f6db90127ccae5e78"
+                },
+                {
+                    "type": "archive",
+                    "url": "https://github.com/Tencent/ncnn/archive/6125c9f47cd14b589de0521350668cf9d3d37e3c.tar.gz",
+                    "sha256": "8c5111052ec0e315bd4c3adcb42b704064dd8bd0e77f81c261e7aed2e39e0cd6",
+                    "dest": "src/ncnn"
+                },
+                {
+                    "type": "archive",
+                    "url": "https://github.com/KhronosGroup/glslang/archive/4afd69177258d0636f78d2c4efb823ab6382a187.tar.gz",
+                    "sha256": "1b4c1a21b3caa9ae26d8f1ee7126c8d3c6c9691a9223dfd6ca525c58e931a9a0",
+                    "dest": "src/ncnn/glslang"
+                },
+                {
+                    "type": "archive",
+                    "url": "https://github.com/webmproject/libwebp/archive/8ea81561d2fdd382da60f57958741a7c23a18eb6.tar.gz",
+                    "sha256": "20d42516d2f61cec4d2dcbe9d71015e1a89b9d23160d167e992ba3e51a5edbb9",
+                    "dest": "src/libwebp"
+                },
+                {
+                    "type": "archive",
                     "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip",
                     "sha256": "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96",
-                    "strip-components": 0
+                    "strip-components": 0,
+                    "dest": "models-zip"
                 },
                 {
                     "type": "file",
                     "url": "https://raw.githubusercontent.com/xinntao/Real-ESRGAN/v0.2.5.0/LICENSE",
                     "sha256": "4a699ec4863d96a91fc265948a0c90033f7e8735d515524dcf3444736406e0c2",
                     "dest-filename": "LICENSE-Real-ESRGAN"
-                },
-                {
-                    "type": "file",
-                    "url": "https://raw.githubusercontent.com/xinntao/Real-ESRGAN-ncnn-vulkan/v0.2.0/LICENSE",
-                    "sha256": "5abb941454de437b0e90d78dcb72e3688f74e14bcd4e24393273cb5cd0e9c937",
-                    "dest-filename": "LICENSE-Real-ESRGAN-ncnn-vulkan"
-                },
-                {
-                    "type": "file",
-                    "url": "https://raw.githubusercontent.com/Tencent/ncnn/20220420/LICENSE.txt",
-                    "sha256": "6495f972a09ad7f64ccd953e79adba91a93d862edc7135e6d95210bbf4002a01",
-                    "dest-filename": "LICENSE-ncnn"
                 }
             ]
         },

@@ -51,6 +51,11 @@ LOOP_ANALYSIS_WIDTH = 160
 BLACK_PIXEL = round(0.10 * 255)
 BLACK_FRAME_RATIO = 0.98
 
+THUMBNAIL_HEIGHT = 96
+# Hover preview: the video, looped, played in its thumbnail.
+PREVIEW_FPS = 12
+PREVIEW_HOVER_DELAY_MS = 250
+
 
 def _vp9_args():
     return [
@@ -341,9 +346,43 @@ def get_thumbnail(video_path, list_store, idx):
         cached = info.get_attribute_byte_string("thumbnail::path") if is_valid else None
         thumbnail = cached or generate_thumbnail(video_path)
         if thumbnail:
-            list_store[idx][0] = GdkPixbuf.Pixbuf.new_from_file_at_size(thumbnail, -1, 96)
+            list_store[idx][0] = GdkPixbuf.Pixbuf.new_from_file_at_size(thumbnail, -1, THUMBNAIL_HEIGHT)
     except (GLib.Error, OSError, subprocess.SubprocessError) as e:
         logger.debug("[Thumbnail] Skipped %s: %s", os.path.basename(video_path), e)
+
+
+class VideoPreview:
+    """Plays a video, looped, as `width` x `height` pixbufs (cropped to fill) at PREVIEW_FPS.
+
+    `on_frame(preview, pixbuf)` is called in the main loop for each frame until `stop()`.
+    """
+
+    def __init__(self, video_path, width, height, on_frame):
+        cmd = [
+            "ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", video_path, "-an",
+            "-vf", f"fps={PREVIEW_FPS},scale={width}:{height}:force_original_aspect_ratio=increase,"
+            f"crop={width}:{height}",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+        ]
+        self._proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        threading.Thread(target=self._play, args=(width, height, on_frame), daemon=True).start()
+
+    def _play(self, width, height, on_frame):
+        # ffmpeg blocks on the full pipe, so it decodes only as fast as frames are shown.
+        frame_bytes = width * height * 3
+        period = 1 / PREVIEW_FPS
+        due = time.monotonic()
+        with self._proc as proc:
+            while len(data := proc.stdout.read(frame_bytes)) == frame_bytes:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(
+                    GLib.Bytes.new(data), GdkPixbuf.Colorspace.RGB, False, 8, width, height, width * 3
+                )
+                time.sleep(max(0.0, due - time.monotonic()))
+                GLib.idle_add(on_frame, self, pixbuf)
+                due = max(due + period, time.monotonic())
+
+    def stop(self):
+        self._proc.kill()
 
 
 def debounce(wait_time):

@@ -66,9 +66,11 @@ CONFIG_KEY_FADE_DURATION_SEC = "fade_duration_sec"
 CONFIG_KEY_FADE_INTERVAL = "fade_interval"
 CONFIG_KEY_SYSTRAY = "is_show_systray"
 CONFIG_KEY_FIRST_TIME = "is_first_time"
-# Optional key, read with a default (on): putting it in CONFIG_TEMPLATE would make
+# Optional keys, read with a default: putting them in CONFIG_TEMPLATE would make
 # existing configs fail ConfigUtil._check and be reset.
-CONFIG_KEY_AUTO_UPSCALE = "is_auto_upscale"
+CONFIG_KEY_AUTO_UPSCALE = "is_auto_upscale"  # default on
+CONFIG_KEY_LOCK_SCREEN = "is_lock_screen_video"  # default off
+CONFIG_KEY_LOCK_VIDEO = "lock_screen_video"  # default empty: the desktop video
 CONFIG_TEMPLATE = {
     CONFIG_KEY_VERSION: CONFIG_VERSION,
     CONFIG_KEY_MODE: MODE_NULL,

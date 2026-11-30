@@ -16,6 +16,7 @@ New in Wallwisp:
 - **Silent playback.** Wallpapers play without sound, which also removes the short freeze at the loop point.
 - **Hover previews.** Rest the pointer on a video and its thumbnail plays it, looped, until you move away.
 - **In-app updates.** A red dot on the ☰ button means a new release is out; *Update* in that menu installs it and restarts Wallwisp.
+- **Video on the lock screen** (GNOME 42 to 44). Turn on *Video on lock screen* in the ☰ menu and the lock screen plays your wallpaper, clear, then holds it as a blurred still while you type your password. *Set as Lock Screen* on a video's right-click menu picks a different video for it. This installs a small GNOME Shell extension, so GNOME Shell needs one restart the first time.
 
 Inherited from Hidamari:
 
@@ -49,7 +50,7 @@ flatpak permission-set background background io.github.adwaidsuresh123.Wallwisp 
 
 1. Click the folder button and put your videos in `~/Videos/Wallwisp`, then click Refresh.
 2. Select a video and click **Apply**.
-3. Right-click a video for **Rotate**, **AI Upscale** and **Smooth Loop**. The ☰ menu has the other options, including autostart and automatic upscaling.
+3. Right-click a video for **Rotate**, **AI Upscale**, **Smooth Loop** and **Set as Lock Screen**. The ☰ menu has the other options, including autostart and automatic upscaling.
 
 Processing (rotate, upscale, smooth) replaces the video file with the new version. Keep your originals somewhere else if you want them.
 
@@ -73,7 +74,7 @@ See [docs/dev.md](docs/dev.md) for development notes.
 
 Wallwisp is a fork of [Hidamari](https://github.com/jeffshee/hidamari) by [Jeff Shee](https://github.com/jeffshee) and its [contributors](https://github.com/jeffshee/hidamari/graphs/contributors). Thank you!
 
-Changes from Hidamari 3.7, made by Adwaid Suresh in November 2026: new name and logo, AI upscaling, rotation, Smooth Loop, silent playback, hover previews, in-app updates, and related fixes.
+Changes from Hidamari 3.7, made by Adwaid Suresh in November 2026: new name and logo, AI upscaling, rotation, Smooth Loop, silent playback, hover previews, in-app updates, lock-screen video, and related fixes.
 
 Wallwisp is free software under the [GNU General Public License v3.0 or later](COPYING).
 

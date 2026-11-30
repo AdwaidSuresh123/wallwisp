@@ -86,16 +86,20 @@ class BasePlayer(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
 
+    def new_desktop_window(self, monitor, x, y):
+        """A desktop-type window of `monitor`'s size at x, y."""
+        window = self.new_window(monitor)
+        window.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
+        rect = monitor.get_geometry()
+        window.set_size_request(rect.width, rect.height)
+        window.move(x, y)
+        return window
+
     def do_activate(self):
         for monitor in self.windows:
             if not self.windows[monitor]:
-                window = self.new_window(monitor)
-                window.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
                 rect = monitor.get_geometry()
-                x, y, width, height = rect.x, rect.y, rect.width, rect.height
-                window.set_size_request(width, height)
-                window.move(x, y)
-                self.windows[monitor] = window
+                self.windows[monitor] = self.new_desktop_window(monitor, rect.x, rect.y)
             self.windows[monitor].present()
         # Workaround for DING extension
         gnome_desktop_icon_workaround()

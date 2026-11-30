@@ -122,3 +122,6 @@ make flatpak
 
 ### Release
 Bump `version` in `meson.build` and add a `<release>` to the appdata, then run `make bundle`. Tag the release `vX.Y.Z` and attach both `wallwisp.flatpak` and `wallwisp.flatpak.sha256`: Wallwisp's Update button compares that tag with its own version and only installs a bundle that matches the `.sha256`.
+
+## Lock-screen extension
+The lock-screen video is a GNOME Shell extension in `src/wallwisp/assets/lockscreen` (GNOME 42 to 44). The *Video on lock screen* switch copies it into `~/.local/share/gnome-shell/extensions` and enables it; GNOME Shell loads new extensions only at startup. On the lock screen it shows copies of the player's windows and tells the player, through its `lock_screen` D-Bus method, whether to play, hold the frame or pause. Bump `version` in its `metadata.json` whenever `extension.js` changes: the app reinstalls the extension when the loaded version differs.

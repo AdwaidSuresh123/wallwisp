@@ -1,0 +1,9 @@
+{
+  "uuid": "wallwisp-lockscreen@adwaidsuresh123.github.io",
+  "name": "Wallwisp Lock Screen",
+  "description": "Plays the Wallwisp video wallpaper on the lock screen. Installed and switched on from Wallwisp's menu.",
+  "shell-version": ["42", "43", "44"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/AdwaidSuresh123/wallwisp",
+  "version": 2
+}

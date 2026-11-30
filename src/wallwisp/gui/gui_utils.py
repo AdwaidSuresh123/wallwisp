@@ -1,4 +1,5 @@
 import hashlib
+import json
 import logging
 import math
 import os
@@ -16,6 +17,7 @@ gi.require_version("GnomeDesktop", "4.0")
 import requests
 from gi.repository import GdkPixbuf, Gio, GLib, GnomeDesktop
 from PIL import Image, ImageChops, ImageStat
+from pydbus import SessionBus
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
@@ -66,6 +68,15 @@ UPDATE_DOT_COLOR = "#e01b24"
 HTTP_TIMEOUT_SEC = 30
 HTTP_RETRIES = 3
 
+# Lock-screen video: a GNOME Shell extension shipped in assets/lockscreen, installed into the
+# user's extensions folder on the host.
+LOCK_EXTENSION_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "assets", "lockscreen"
+)
+LOCK_EXTENSION_FILES = ("metadata.json", "extension.js")
+with open(os.path.join(LOCK_EXTENSION_DIR, "metadata.json")) as _f:
+    LOCK_EXTENSION = json.load(_f)
+
 
 def _vp9_args():
     return [
@@ -76,6 +87,11 @@ def _vp9_args():
 
 def _run(cmd):
     return subprocess.run(cmd, check=True, capture_output=True, text=True)
+
+
+def _host(cmd):
+    """`cmd` run on the host, outside the Flatpak sandbox."""
+    return ["flatpak-spawn", "--host"] + cmd if is_flatpak() else cmd
 
 
 def _reencode_in_place(video_path, ffmpeg_args, out_sec, progress=None):
@@ -217,9 +233,7 @@ def gpu_compute_apps():
 
     Empty when the GPU is free or nvidia-smi is unavailable.
     """
-    cmd = ["nvidia-smi", "--query-compute-apps=pid,process_name", "--format=csv,noheader"]
-    if is_flatpak():
-        cmd = ["flatpak-spawn", "--host"] + cmd
+    cmd = _host(["nvidia-smi", "--query-compute-apps=pid,process_name", "--format=csv,noheader"])
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
@@ -465,6 +479,59 @@ def relaunch_when_closed():
         ["flatpak-spawn", "--host", "setsid", "-f", "sh", "-c", script, PROJECT],
         check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
+
+
+def _shell_extensions():
+    return SessionBus().get("org.gnome.Shell.Extensions", "/org/gnome/Shell/Extensions")
+
+
+def lock_screen_supported():
+    """Whether the running GNOME Shell is a version the lock-screen extension supports."""
+    try:
+        version = _shell_extensions().ShellVersion
+    except GLib.Error:
+        return False
+    return version.split(".")[0] in LOCK_EXTENSION["shell-version"]
+
+
+def _edit_shell_list(key, uuid, add):
+    """Add `uuid` to, or remove it from, the GNOME Shell extension list setting `key`."""
+    text = _run(_host(["gsettings", "get", "org.gnome.shell", key])).stdout.strip()
+    uuids = GLib.Variant.parse(GLib.VariantType("as"), text, None, None).unpack()
+    uuids = [u for u in uuids if u != uuid] + ([uuid] if add else [])
+    value = GLib.Variant("as", uuids).print_(False)
+    _run(_host(["gsettings", "set", "org.gnome.shell", key, value]))
+
+
+def set_lock_extension(enabled):
+    """Install and enable, or disable, the lock-screen extension.
+
+    Returns True if GNOME Shell must restart to run the installed version: it loads extensions
+    only at startup.
+    """
+    shell = _shell_extensions()
+    uuid = LOCK_EXTENSION["uuid"]
+    if not enabled:
+        if not shell.DisableExtension(uuid):  # not loaded: just keep it from starting
+            _edit_shell_list("enabled-extensions", uuid, add=False)
+        return False
+    loaded = shell.GetExtensionInfo(uuid).get("version")
+    if loaded != LOCK_EXTENSION["version"]:
+        # Writes stdin to file $1 of extension $0 in the user's extensions folder.
+        write = (
+            'd="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$0" '
+            '&& mkdir -p "$d" && cat > "$d/$1"'
+        )
+        for name in LOCK_EXTENSION_FILES:
+            with open(os.path.join(LOCK_EXTENSION_DIR, name)) as f:
+                subprocess.run(
+                    _host(["sh", "-c", write, uuid, name]),
+                    input=f.read(), check=True, capture_output=True, text=True,
+                )
+    if not shell.EnableExtension(uuid):  # not loaded: enable it for the next start
+        _edit_shell_list("disabled-extensions", uuid, add=False)
+        _edit_shell_list("enabled-extensions", uuid, add=True)
+    return loaded != LOCK_EXTENSION["version"]
 
 
 def debounce(wait_time):

@@ -24,6 +24,8 @@ from wallwisp.commons import (
     CONFIG_KEY_BLUR_RADIUS,
     CONFIG_KEY_DATA_SOURCE,
     CONFIG_KEY_FIRST_TIME,
+    CONFIG_KEY_LOCK_SCREEN,
+    CONFIG_KEY_LOCK_VIDEO,
     CONFIG_KEY_MODE,
     CONFIG_KEY_MUTE,
     CONFIG_KEY_MUTE_WHEN_MAXIMIZED,
@@ -54,10 +56,12 @@ from wallwisp.gui.gui_utils import (
     gpu_compute_apps,
     install_update,
     latest_release_tag,
+    lock_screen_supported,
     parse_version,
     probe_video,
     relaunch_when_closed,
     rotate_video,
+    set_lock_extension,
     smooth_loop_video,
     upscale_video,
 )
@@ -121,6 +125,8 @@ class ControlPanel(Gtk.Application):
         self.update_tag = None  # newer GitHub release, e.g. "v1.2.0"
         self.update_button = None
         self.update_dot = None
+        self.lock_supported = lock_screen_supported()
+        self.lock_item = None  # "Set as Lock Screen" in the video menu
 
         self.is_autostart = os.path.isfile(AUTOSTART_DESKTOP_PATH)
 
@@ -159,6 +165,10 @@ class ControlPanel(Gtk.Application):
         item = Gtk.MenuItem(label=_("Set For All"))
         item.connect("activate", self.on_set_as, self.all_key)
         self.contextMenu_monitors.append(item)
+        if self.lock_supported:
+            self.lock_item = Gtk.MenuItem()
+            self.lock_item.connect("activate", self.on_set_lock_screen)
+            self.contextMenu_monitors.append(self.lock_item)
 
         self.contextMenu_monitors.append(Gtk.SeparatorMenuItem())
         for label, transpose in (
@@ -246,6 +256,7 @@ class ControlPanel(Gtk.Application):
                 self.on_mute_when_maximized,
             ),
             ("auto_upscale", self._is_auto_upscale(), self.on_auto_upscale),
+            ("lock_screen", self.config.get(CONFIG_KEY_LOCK_SCREEN, False), self.on_lock_screen),
         ]
 
         for action_name, state, handler in statefuls:
@@ -267,6 +278,17 @@ class ControlPanel(Gtk.Application):
         button = Gtk.ModelButton(text=_("Auto AI upscale new videos"), action_name="app.auto_upscale")
         button.set_tooltip_text(_("Upscale new videos smaller than the screen with Real-ESRGAN (GPU)"))
         add_below(anchor, button)
+        if self.lock_supported:
+            lock_button = Gtk.ModelButton(
+                text=_("Video on lock screen"), action_name="app.lock_screen"
+            )
+            lock_button.set_tooltip_text(
+                _("Play the wallpaper on the lock screen, as a blurred still behind the password")
+            )
+            add_below(button, lock_button)
+            button = lock_button
+            if self.config.get(CONFIG_KEY_LOCK_SCREEN, False):  # updates it after an app update
+                self._start_lock_extension(True, notify=False)
         if is_flatpak():  # an update installs the release's Flatpak bundle
             self.update_button = Gtk.ModelButton(action_name="app.update")
             add_below(button, self.update_button)
@@ -358,11 +380,19 @@ class ControlPanel(Gtk.Application):
     def on_local_video_apply(self, *_args):
         selected = self.icon_view.get_selected_items()
         if len(selected) != 0:
-            # show menu
-            self.contextMenu_monitors.show_all()
-            self.contextMenu_monitors.popup(None, None, None, None, 0, Gtk.get_current_event_time())
+            self._popup_video_menu()
         else:
             self._show_no_video_selected()
+
+    def _popup_video_menu(self):
+        if self.lock_item is not None:
+            video_path = self.video_paths[self.icon_view.get_selected_items()[0].get_indices()[0]]
+            is_lock = video_path == self.config.get(CONFIG_KEY_LOCK_VIDEO)
+            self.lock_item.set_label(
+                _("Remove from Lock Screen") if is_lock else _("Set as Lock Screen")
+            )
+        self.contextMenu_monitors.show_all()
+        self.contextMenu_monitors.popup(None, None, None, None, 0, Gtk.get_current_event_time())
 
     def on_set_as(self, widget, monitor):
         index = self.icon_view.get_selected_items()[0].get_indices()[0]
@@ -385,6 +415,20 @@ class ControlPanel(Gtk.Application):
         self._save_config()
         if self.server is not None:
             self.server.video(video_path, monitor.name)
+
+    def on_set_lock_screen(self, *_args):
+        video_path = self._selected_video()
+        if video_path is None:
+            return
+        previous = self.config.get(CONFIG_KEY_LOCK_VIDEO)
+        self.config[CONFIG_KEY_LOCK_VIDEO] = "" if video_path == previous else video_path
+        logger.info(f"[GUI] Lock screen video: {self.config[CONFIG_KEY_LOCK_VIDEO]}")
+        self._save_config()
+        for path in (previous, video_path):
+            self._refresh_label(path)
+        action = self.lookup_action("lock_screen")
+        if self.config[CONFIG_KEY_LOCK_VIDEO] and not action.get_state():
+            action.change_state(GLib.Variant.new_boolean(True))
 
     def _selected_video(self):
         selected = self.icon_view.get_selected_items()
@@ -529,14 +573,19 @@ class ControlPanel(Gtk.Application):
         if video_path not in self.busy:
             return False
         self.busy[video_path] = status
+        self._refresh_label(video_path)
+        return False
+
+    def _refresh_label(self, video_path):
         if video_path in self.video_paths:
             self.icon_view.get_model()[self.video_paths.index(video_path)][1] = self._video_label(
                 video_path
             )
-        return False
 
     def _video_label(self, video_path):
         name = os.path.basename(video_path)
+        if self.lock_supported and video_path == self.config.get(CONFIG_KEY_LOCK_VIDEO):
+            name = _("{name} (lock screen)").format(name=name)
         if video_path in self.busy:
             return _("{name} ({status})").format(name=name, status=self.busy[video_path])
         return name
@@ -657,6 +706,43 @@ class ControlPanel(Gtk.Application):
         if state:
             self._reload_icon_view()  # upscale what was skipped while it was off
 
+    def on_lock_screen(self, action, state):
+        action.set_state(state)
+        self.config[CONFIG_KEY_LOCK_SCREEN] = bool(state)
+        logger.info(f"[GUI] {action.get_name()}: {state}")
+        self._save_config()
+        self._start_lock_extension(bool(state), notify=True)
+
+    def _start_lock_extension(self, enabled, notify):
+        threading.Thread(
+            target=self._set_lock_extension, args=(enabled, notify), daemon=True
+        ).start()
+
+    def _set_lock_extension(self, enabled, notify):
+        restart, error = False, None
+        try:
+            restart = set_lock_extension(enabled)
+        except subprocess.CalledProcessError as e:
+            error = (e.stderr or "").strip() or str(e)
+        except (GLib.Error, OSError, ValueError) as e:
+            error = str(e)
+        if error:
+            logger.error(f"[GUI] Lock screen extension: {error}")
+        if notify:
+            GLib.idle_add(self._on_lock_extension_set, restart, error)
+
+    def _on_lock_extension_set(self, restart, error):
+        if error:
+            self._show_error(
+                _("Couldn't set up the lock screen video:\n{error}").format(error=error)
+            )
+        elif restart:
+            self._show_message(
+                _("Restart GNOME Shell to finish"),
+                _("Press Alt+F2, type r and press Enter. On Wayland, log out and back in instead."),
+            )
+        return False
+
     def on_mute_when_maximized(self, action, state):
         action.set_state(state)
         self.config[CONFIG_KEY_MUTE_WHEN_MAXIMIZED] = bool(state)
@@ -738,10 +824,7 @@ class ControlPanel(Gtk.Application):
                 tree_path = Gtk.TreePath(path_info[0])
                 self.icon_view.grab_focus()
                 widget.select_path(tree_path)
-                self.contextMenu_monitors.show_all()
-                self.contextMenu_monitors.popup(
-                    None, None, None, None, 0, Gtk.get_current_event_time()
-                )
+                self._popup_video_menu()
                 return True
         return False
 

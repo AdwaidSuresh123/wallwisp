@@ -14,15 +14,17 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 import vlc
-from gi.repository import Gdk, Gio, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 from PIL import Image, ImageFilter
 from pydbus import SessionBus
+from pydbus.generic import signal
 
 from wallwisp.commons import (
     CONFIG_DIR,
     CONFIG_KEY_DATA_SOURCE,
     CONFIG_KEY_FADE_DURATION_SEC,
     CONFIG_KEY_FADE_INTERVAL,
+    CONFIG_KEY_LOCK_VIDEO,
     CONFIG_KEY_MODE,
     CONFIG_KEY_MUTE,
     CONFIG_KEY_MUTE_WHEN_MAXIMIZED,
@@ -46,6 +48,10 @@ from wallwisp.utils import (
 from wallwisp.yt_utils import get_best_audio, get_formats, get_optimal_video
 
 logger = logging.getLogger(LOGGER_NAME)
+
+# Title prefix of the offscreen lock-screen windows, followed by their monitor's origin in
+# device pixels; the lock-screen extension (assets/lockscreen) matches it.
+LOCK_WINDOW_TITLE = "wallwisp-lock@"
 
 if is_wayland():
     # TODO: Window event monitoring for GNOME Wayland is broken
@@ -244,6 +250,12 @@ class PlayerWindow(Gtk.ApplicationWindow):
     def snapshot(self, *args):
         return self.__vlc_widget.player.video_take_snapshot(*args)
 
+    def on_video(self, callback):
+        """Call `callback`, on a VLC thread, once the player starts showing video."""
+        self.__vlc_widget.player.event_manager().event_attach(
+            vlc.EventType.MediaPlayerVout, lambda _event: callback()
+        )
+
     def centercrop(self, video_width=None, video_height=None):
         # Getting dimension from libvlc is not reliable enough (need to consider timing)
         if (video_width, video_height) == (None, None):
@@ -309,12 +321,19 @@ class VideoPlayer(BasePlayer):
         <property name="is_playing" type="b" access="read"/>
         <property name="is_paused_by_user" type="b" access="readwrite"/>
         <method name='reload_config'/>
+        <method name='lock_screen'>
+            <arg type='s' name='state' direction='in'/>
+            <arg type='b' name='ready' direction='out'/>
+        </method>
+        <signal name='lock_ready'/>
         <method name='pause_playback'/>
         <method name='start_playback'/>
         <method name='quit_player'/>
     </interface>
     </node>
     """
+
+    lock_ready = signal()  # the lock-screen windows show video now
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -361,6 +380,13 @@ class VideoPlayer(BasePlayer):
         self.active_handler, self.window_handler = None, None
         self.is_any_maximized, self.is_any_fullscreen = False, False
         self.is_paused_by_user = False
+        # Lock screen, driven by the lock-screen extension: its last state, and offscreen
+        # windows playing a separate lock-screen video (by monitor) with those not showing
+        # video yet.
+        self.lock_shown = False
+        self.lock_state = None
+        self.lock_windows = {}
+        self.lock_waiting = set()
 
     def new_window(self, gdk_monitor):
         rect = gdk_monitor.get_geometry()
@@ -376,12 +402,88 @@ class VideoPlayer(BasePlayer):
 
     def _on_active_changed(self, active):
         if active:
-            self.pause_playback()
-        else:
-            if self._should_playback_start():
-                self.start_playback()
-            else:
+            if not self.lock_shown:  # else the lock-screen extension is showing the video
                 self.pause_playback()
+            return
+        self.lock_shown = False
+        self._close_lock_windows()
+        if self._should_playback_start():
+            self.start_playback()
+        else:
+            self.pause_playback()
+
+    def lock_screen(self, state):
+        """Called by the lock-screen extension while the screen is locked.
+
+        `state`: "play" (clock shown), "still" (password prompt: hold the frame), "off"
+        (monitors asleep) or "unlocked". Returns whether the windows to show have video yet;
+        if not, lock_ready is emitted once they do.
+        """
+        if state == "unlocked":
+            self._on_active_changed(False)
+            return True
+        self.lock_shown, self.lock_state = True, state
+        if state == "play" and not self.lock_windows:
+            self.reload_config()  # the lock-screen video may have changed since the player started
+            video = self._lock_video()
+            if video:
+                self._open_lock_windows(video)
+        self._apply_lock_state()
+        return not self.lock_waiting
+
+    def _apply_lock_state(self):
+        for window in (self.lock_windows or self.windows).values():
+            if window not in self.lock_waiting:  # a pause before the first frame stops VLC
+                self._set_playing(window, self.lock_state == "play")
+        if self.lock_windows:  # the hidden desktop video gets ready at the password prompt
+            for window in self.windows.values():
+                self._set_playing(
+                    window, self.lock_state == "still" and self._should_playback_start()
+                )
+
+    def _on_lock_video(self, window):
+        if window in self.lock_waiting:
+            self.lock_waiting.discard(window)
+            if not self.lock_waiting:
+                self._apply_lock_state()
+                self.lock_ready()
+        return False
+
+    @staticmethod
+    def _set_playing(window, playing):
+        window.fade.cancel()
+        if playing:
+            window.play()
+        else:
+            window.pause()
+
+    def _lock_video(self):
+        """The separate lock-screen video, or None to show the desktop video."""
+        video = self.config.get(CONFIG_KEY_LOCK_VIDEO)
+        if self.mode != MODE_VIDEO or not video or not os.path.isfile(video):
+            return None
+        return None if {self._source(monitor) for monitor in self.windows} == {video} else video
+
+    def _open_lock_windows(self, video):
+        """Windows playing `video` right of every monitor; the extension shows copies of them."""
+        right = max(m.get_geometry().x + m.get_geometry().width for m in self.windows)
+        for monitor in self.windows:
+            rect, scale = monitor.get_geometry(), monitor.get_scale_factor()
+            window = self.new_desktop_window(monitor, right + rect.x, rect.y)
+            window.set_title(f"{LOCK_WINDOW_TITLE}{rect.x * scale},{rect.y * scale}")
+            window.present()
+            self._set_video(window, video)
+            window.on_video(lambda w=window: GLib.idle_add(self._on_lock_video, w))
+            window.play()
+            self.lock_windows[monitor] = window
+            self.lock_waiting.add(window)
+
+    def _close_lock_windows(self):
+        for window in self.lock_windows.values():
+            window.cleanup()
+            window.destroy()
+        self.lock_windows = {}
+        self.lock_waiting.clear()
 
     def _on_window_state_changed(self, state):
         self.is_any_maximized, self.is_any_fullscreen = (
@@ -431,71 +533,45 @@ class VideoPlayer(BasePlayer):
     def data_source(self):
         return self.config[CONFIG_KEY_DATA_SOURCE]
 
+    def _source(self, monitor):
+        """The video for `monitor`: its own, else the Default one."""
+        return self.data_source.get(monitor.get_model()) or self.data_source["Default"]
+
+    @staticmethod
+    def _video_size(video):
+        """(width, height) of the video, or (None, None) if ffprobe can't read it."""
+        try:
+            size = subprocess.check_output(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0", video],
+                encoding="UTF-8",
+            )
+            width, height = size.strip().split("x")
+            return int(width), int(height)
+        except (subprocess.CalledProcessError, ValueError):
+            return None, None
+
+    def _set_video(self, window, video):
+        """Play `video` in `window`, looped, silent and cropped to fill it."""
+        media = window.media_new(video)
+        # Loops the media itself (-R / --repeat and -L / --loop don't); 65535 repeats.
+        media.add_option("input-repeat=65535")
+        # Wallpapers play silent: an audio track that outlasts the video holds the last
+        # frame at every loop.
+        media.add_option("no-audio")
+        window.set_media(media)
+        window.set_position(0.0)
+        window.centercrop(*self._video_size(video))
+
     @data_source.setter
     def data_source(self, data_source):
         self.config[CONFIG_KEY_DATA_SOURCE] = data_source
 
         if self.mode == MODE_VIDEO:
-            # Get the dimension of the video
-            video_width, video_height = {}, {}
-            try:
-                for monitor, video in data_source.items():
-                    # fallback to Default video
-                    if len(video) == 0:
-                        video = data_source["Default"]
-                    dimension = subprocess.check_output(
-                        [
-                            "ffprobe",
-                            "-v",
-                            "error",
-                            "-select_streams",
-                            "v:0",
-                            "-show_entries",
-                            "stream=width,height",
-                            "-of",
-                            "csv=s=x:p=0",
-                            video,
-                        ],
-                        shell=False,
-                        encoding="UTF-8",
-                    ).replace("\n", "")
-                    dimension = dimension.split("x")
-                    video_width[monitor] = int(dimension[0])
-                    video_height[monitor] = int(dimension[1])
-            except subprocess.CalledProcessError:
-                for monitor, _video in data_source.items():
-                    video_width.setdefault(monitor, None)
-                    video_height.setdefault(monitor, None)
-
             for monitor, window in self.windows.items():
-                source = (
-                    data_source[monitor.get_model()]
-                    if monitor.get_model() in data_source
-                    and len(data_source[monitor.get_model()]) != 0
-                    else data_source["Default"]
-                )
+                source = self._source(monitor)
                 logger.info(f"Setting source {source} to {monitor.get_model()}")
-                media = window.media_new(source)
-                """
-                This loops the media itself. Using -R / --repeat and/or -L / --loop don't seem to work. However,
-                based on reading, this probably only repeats 65535 times, which is still a lot of time, but might
-                cause the program to stop playback if it's left on for a very long time.
-                """
-                media.add_option("input-repeat=65535")
-                # Wallpapers play silent: an audio track that outlasts the video holds the last
-                # frame at every loop.
-                media.add_option("no-audio")
-                window.set_media(media)
-                window.set_position(0.0)
-                if (
-                    monitor.get_model() not in data_source
-                    or len(data_source[monitor.get_model()]) == 0
-                ):
-                    window.centercrop(video_width["Default"], video_height["Default"])
-                else:
-                    window.centercrop(
-                        video_width[monitor.get_model()], video_height[monitor.get_model()]
-                    )
+                self._set_video(window, source)
 
         elif self.mode == MODE_STREAM:
             source = data_source["Default"]
@@ -739,6 +815,7 @@ class VideoPlayer(BasePlayer):
         for _monitor, window in self.windows.items():
             if window:
                 window.cleanup()
+        self._close_lock_windows()
 
         super().quit_player()
 

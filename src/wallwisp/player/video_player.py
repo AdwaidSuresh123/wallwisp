@@ -120,18 +120,22 @@ class VLCWidget(Gtk.DrawingArea):
 
     __gtype_name__ = "VLCWidget"
 
+    # One VLC instance for every player in the process: an instance per player, made and
+    # released for each lock screen, kept growing the player's memory.
+    _instance = None
+
     def __init__(self, width, height):
         Gtk.DrawingArea.__init__(self)
 
-        # Spawn a VLC instance and create a new media player to embed.
-        # Some options need to be specified when instantiating VLC.
-        # --no-disable-screensaver: Allow screensaver.
-        # --aout=pulse: Force PulseAudio output. VLC's PipeWire audio-output
-        #   plugin segfaults (pw_thread_loop_lock) when multiple instances are
-        #   active, e.g. one per monitor. See the Flatpak, which uses Pulse too.
-        vlc_options = ["--no-disable-screensaver", "--aout=pulse"]
-        self.instance = vlc.Instance(vlc_options)
+        if VLCWidget._instance is None:
+            # --no-disable-screensaver: Allow screensaver.
+            # --aout=pulse: Force PulseAudio output. VLC's PipeWire audio-output
+            #   plugin segfaults (pw_thread_loop_lock) when multiple instances are
+            #   active, e.g. one per monitor. See the Flatpak, which uses Pulse too.
+            VLCWidget._instance = vlc.Instance(["--no-disable-screensaver", "--aout=pulse"])
+        self.instance = VLCWidget._instance
         self.player = self.instance.media_player_new()
+        self.media = None
 
         def handle_embed(*args):
             self.player.set_xwindow(self.get_window().get_xid())
@@ -141,6 +145,14 @@ class VLCWidget(Gtk.DrawingArea):
         self.connect("realize", handle_embed)
         self.set_size_request(width, height)
 
+    def set_media(self, media):
+        """Play `media`, releasing the previous one: a media left unreleased keeps the whole
+        player alive after cleanup."""
+        self.player.set_media(media)
+        if self.media is not None:
+            self.media.release()
+        self.media = media
+
     def cleanup(self):
         """Cleanup VLC resources to prevent memory leaks"""
         try:
@@ -148,9 +160,9 @@ class VLCWidget(Gtk.DrawingArea):
                 self.player.stop()
                 self.player.release()
                 self.player = None
-            if self.instance:
-                self.instance.release()
-                self.instance = None
+            if self.media is not None:
+                self.media.release()
+                self.media = None
         except Exception as e:
             logger.warning(f"[VLCWidget] Cleanup error: {e}")
 
@@ -229,8 +241,8 @@ class PlayerWindow(Gtk.ApplicationWindow):
     def media_new(self, *args):
         return self.__vlc_widget.instance.media_new(*args)
 
-    def set_media(self, *args):
-        self.__vlc_widget.player.set_media(*args)
+    def set_media(self, media):
+        self.__vlc_widget.set_media(media)
 
     def set_volume(self, *args):
         self.__vlc_widget.player.audio_set_volume(*args)
@@ -482,6 +494,13 @@ class VideoPlayer(BasePlayer):
         for window in self.lock_windows.values():
             window.cleanup()
             window.destroy()
+        if self.lock_windows:
+            # Give the freed video buffers back: each lock screen decodes on new threads, and
+            # glibc keeps what they freed in per-thread pools.
+            try:
+                ctypes.CDLL("libc.so.6").malloc_trim(0)
+            except (OSError, AttributeError):
+                pass
         self.lock_windows = {}
         self.lock_waiting.clear()
 

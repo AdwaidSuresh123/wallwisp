@@ -30,6 +30,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.3.1" date="2026-11-30" type="stable">
+      <description>
+        <ul>
+          <li>Fixes a memory leak: each lock screen left a video player behind, so memory use grew by hundreds of megabytes per lock</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-11-30" type="stable">
       <description>
         <ul>

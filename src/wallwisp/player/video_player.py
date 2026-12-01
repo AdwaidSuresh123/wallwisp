@@ -409,8 +409,14 @@ class VideoPlayer(BasePlayer):
         self.data_source = self.config[CONFIG_KEY_DATA_SOURCE]
 
     def _on_monitor_added(self, _, gdk_monitor, *args):
+        reattached = gdk_monitor.get_model() in self.detached
         super()._on_monitor_added(_, gdk_monitor, *args)
-        self.monitor_sync()
+        if gdk_monitor not in self.windows:
+            return
+        if not reattached:
+            self.monitor_sync()
+        elif self.lock_shown:  # lock-screen states sent while it was away
+            self._apply_lock_state()
 
     def _on_active_changed(self, active):
         if active:
@@ -831,7 +837,7 @@ class VideoPlayer(BasePlayer):
             self.window_handler = None
 
         # Cleanup all windows
-        for _monitor, window in self.windows.items():
+        for window in [*self.windows.values(), *self.detached.values()]:
             if window:
                 window.cleanup()
         self._close_lock_windows()

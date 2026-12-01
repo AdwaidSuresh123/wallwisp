@@ -70,7 +70,7 @@ class LockVideo {
     }
 
     _rebuild() {
-        this._layer.destroy_all_children();
+        const views = [];
         for (const [index, source] of this._sources()) {
             const monitor = Main.layoutManager.monitors[index];
             if (!monitor)
@@ -79,8 +79,12 @@ class LockVideo {
             const view = new St.Widget({ x, y, width, height });
             view.add_effect_with_name('blur', new Shell.BlurEffect());
             view.add_child(new Clutter.Clone({ source, width, height }));
-            this._layer.add_child(view);
+            views.push(view);
         }
+        if (!views.length && this._layer.get_n_children())
+            return; // monitors reconnecting (e.g. waking up): keep the copies until they are back
+        this._layer.destroy_all_children();
+        views.forEach(view => this._layer.add_child(view));
         this._sync();
     }
 
